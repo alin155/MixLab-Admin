@@ -1,10 +1,16 @@
 [project]
-requires = ["nodejs-24"]
+requires = [ "nodejs-24" ]
+template = "nextjs"
+version = "0.0.27"
+appliedPatches = [ ]
 
 [dev]
-build = ["sh", "-c", "cp ${COZE_WORKSPACE_PATH}/.cozeproj/prototype/web/*.html ${COZE_WORKSPACE_PATH}/public/"]
-run = ["sh", "-c", "npx server ${COZE_WORKSPACE_PATH}/public -l ${DEPLOY_RUN_PORT}"]
+build = [ "bash", "./scripts/prepare.sh" ]
+run = [ "bash", "./scripts/dev.sh" ]
+validate = [ "bash", "./scripts/validate.sh" ]
+deps = [ "git" ]
 
 [deploy]
-build = ["sh", "-c", "cp ${COZE_WORKSPACE_PATH}/.cozeproj/prototype/web/*.html ${COZE_WORKSPACE_PATH}/public/"]
-run = ["sh", "-c", "npx server ${COZE_WORKSPACE_PATH}/public -l ${DEPLOY_RUN_PORT}"]
+build = [ "bash", "./scripts/build.sh" ]
+run = [ "bash", "./scripts/start.sh" ]
+deps = [ "git" ]
