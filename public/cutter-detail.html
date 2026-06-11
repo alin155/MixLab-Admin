@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 剪辑端顶部导航 -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <!-- 左侧：Logo + 剪辑端标签 -->
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-md ml-1">剪辑端</span>
+    </div>
+    <!-- 中间：导航链接 -->
+    <nav class="flex items-center gap-1">
+      <a href="cutter-search.html" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors">
+        搜索素材
+      </a>
+      <a href="cutter-search.html" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors">
+        本地素材
+      </a>
+      <a href="cutter-clips.html" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors">
+        剪切任务
+      </a>
+    </nav>
+    <!-- 右侧：用户名 + 退出 -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">初</div>
+        <span class="text-sm font-medium">小初</span>
+      </div>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <button id="btn-logout" class="text-sm text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1">
+        <i data-lucide="log-out" class="w-4 h-4"></i>退出
+      </button>
+    </div>
+  </header>
+
+  <div class="flex" style="height: calc(100vh - 3.5rem)">
+
+    <!-- @main-content:start -->
+    <main class="flex-1 min-w-0 overflow-y-auto bg-background p-5">
+      <!-- 面包屑导航 -->
+      <div class="flex items-center gap-2 text-sm mb-4">
+        <a href="cutter-search.html" class="text-on-surface-variant hover:text-primary transition-colors">搜索素材</a>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-on-surface-variant/50"></i>
+        <span class="text-on-surface font-medium">视频详情与选段</span>
+      </div>
+
+      <!-- 左右两栏布局 -->
+      <div class="flex gap-5" style="height: calc(100vh - 3.5rem - 3.5rem)">
+
+        <!-- 左栏：视频播放区（60%） -->
+        <div class="flex flex-col gap-4" style="width: 60%; min-width: 0;">
+
+          <!-- 视频播放器 -->
+          <div class="bg-surface rounded-lg shadow-card overflow-hidden">
+            <!-- 播放器画面 -->
+            <div id="video-player" class="relative bg-[#1a1d24] flex items-center justify-center cursor-pointer" style="aspect-ratio: 16/9;">
+              <!-- 模拟视频画面背景 -->
+              <div class="absolute inset-0 opacity-20" style="background: linear-gradient(135deg, #1e3a5f 0%, #2d1b4e 50%, #1a2d1a 100%);"></div>
+              <!-- 中央播放按钮 -->
+              <button id="btn-play-center" class="relative z-10 w-16 h-16 rounded-full bg-primary/90 hover:bg-primary flex items-center justify-center transition-all hover:scale-105">
+                <i data-lucide="play" class="w-7 h-7 text-on-primary ml-1"></i>
+              </button>
+              <!-- 左上角视频时长标识 -->
+              <div class="absolute top-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">45:30</div>
+            </div>
+
+            <!-- 播放控制条 -->
+            <div class="px-4 py-3 bg-surface border-t border-outline-variant/10">
+              <!-- 进度条 -->
+              <div id="progress-bar" class="w-full h-1.5 bg-surface-container-high rounded-full cursor-pointer mb-3 group">
+                <div class="h-full bg-primary rounded-full relative transition-all" style="width: 7.6%;">
+                  <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-primary rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </div>
+              </div>
+              <!-- 控制按钮行 -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <button id="btn-play" class="text-on-surface hover:text-primary transition-colors">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                  </button>
+                  <span class="text-xs text-on-surface-variant font-mono">03:25 / 45:30</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <!-- 音量控制 -->
+                  <div class="flex items-center gap-2">
+                    <button id="btn-volume" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                      <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    </button>
+                    <div class="w-20 h-1.5 bg-surface-container-high rounded-full cursor-pointer">
+                      <div class="h-full bg-on-surface-variant rounded-full" style="width: 70%;"></div>
+                    </div>
+                  </div>
+                  <!-- 全屏 -->
+                  <button id="btn-fullscreen" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                    <i data-lucide="maximize" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视频信息 -->
+          <div class="bg-surface rounded-lg shadow-card p-5">
+            <h1 class="text-xl font-bold text-on-surface mb-2">5月6日-线性代数第3讲</h1>
+            <div class="flex items-center gap-2 text-sm text-on-surface-variant mb-3">
+              <span>张教授</span>
+              <span class="text-outline-variant">|</span>
+              <span>线性代数</span>
+              <span class="text-outline-variant">|</span>
+              <span>45:30</span>
+              <span class="text-outline-variant">|</span>
+              <span>1920x1080</span>
+              <span class="text-outline-variant">|</span>
+              <span>H.264</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">线性代数</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">矩阵运算</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">向量空间</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏：文案与选段（40%） -->
+        <div class="flex flex-col" style="width: 40%; min-width: 0;">
+
+          <!-- 顶部操作栏 -->
+          <div class="bg-surface rounded-lg shadow-card p-4 mb-3">
+            <div class="flex items-center justify-between">
+              <!-- 标签页切换 -->
+              <div class="flex items-center gap-1 bg-surface-container rounded-md p-0.5">
+                <button id="tab-script" class="px-3 py-1.5 text-sm font-medium bg-surface rounded-md shadow-sm text-on-surface transition-colors">
+                  文案段落
+                </button>
+                <button id="tab-keyframe" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface rounded-md transition-colors">
+                  关键帧
+                </button>
+              </div>
+              <!-- 剪切模式切换 -->
+              <div class="flex items-center gap-1 bg-surface-container rounded-md p-0.5">
+                <button id="mode-fast" class="px-2.5 py-1 text-xs font-medium bg-primary text-on-primary rounded-md transition-colors">
+                  极速剪切
+                </button>
+                <button id="mode-precise" class="px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:text-on-surface rounded-md transition-colors">
+                  精准剪切
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 文案段落列表（可滚动区域） -->
+          <div id="script-list" class="flex-1 bg-surface rounded-lg shadow-card overflow-y-auto min-h-0">
+            <div class="p-3 space-y-1.5">
+
+              <!-- 列表-段落1 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="00:00" data-end="00:45" data-index="0">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">00:00 - 00:45</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">大家好，今天我们来讲线性代数中的矩阵运算</p>
+              </div>
+
+              <!-- 列表-段落2 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="00:45" data-end="02:10" data-index="1">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">00:45 - 02:10</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">矩阵是线性代数中最基本的概念之一</p>
+              </div>
+
+              <!-- 列表-段落3 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="02:10" data-end="03:25" data-index="2">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">02:10 - 03:25</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">首先我们来看矩阵的定义...</p>
+              </div>
+
+              <!-- 列表-段落4（当前选中 - 蓝色边框） -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-primary bg-primary/5 transition-all cursor-pointer selected" data-start="03:25" data-end="05:40" data-index="3">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-primary"></i>
+                  <span class="text-xs font-mono text-primary font-medium">03:25 - 05:40</span>
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-primary/15 text-primary">已选中</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">矩阵运算包括加法、减法和乘法</p>
+              </div>
+
+              <!-- 列表-段落5（当前选中 - 蓝色边框，范围选择第二段） -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-primary bg-primary/5 transition-all cursor-pointer selected" data-start="05:40" data-end="08:15" data-index="4">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-primary"></i>
+                  <span class="text-xs font-mono text-primary font-medium">05:40 - 08:15</span>
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-primary/15 text-primary">已选中</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">让我们通过一个例子来理解矩阵乘法</p>
+              </div>
+
+              <!-- 列表-段落6 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="08:15" data-end="12:30" data-index="5">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">08:15 - 12:30</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">接下来讨论矩阵的逆...</p>
+              </div>
+
+              <!-- 列表-段落7 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="12:30" data-end="15:00" data-index="6">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">12:30 - 15:00</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">逆矩阵存在的条件是矩阵必须可逆</p>
+              </div>
+
+              <!-- 列表-段落8 -->
+              <div class="paragraph-item px-3 py-2.5 rounded-lg border-2 border-transparent hover:bg-surface-container/50 transition-all cursor-pointer" data-start="15:00" data-end="18:45" data-index="7">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="clock" class="w-3 h-3 text-on-surface-variant"></i>
+                  <span class="text-xs font-mono text-on-surface-variant">15:00 - 18:45</span>
+                </div>
+                <p class="text-sm text-on-surface leading-relaxed">下面我们练习几道题目</p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 选段操作区域（底部固定） -->
+          <div id="selection-panel" class="bg-surface rounded-lg shadow-card p-4 mt-3 border-t-2 border-primary/20">
+            <!-- 已选范围 -->
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="scissors" class="w-4 h-4 text-primary"></i>
+              <span class="text-sm font-medium text-on-surface">已选范围</span>
+              <span id="selected-range" class="text-sm font-mono text-primary font-medium">03:25 - 05:40</span>
+              <span class="text-xs text-on-surface-variant">（2个段落）</span>
+            </div>
+            <!-- 选中文案 -->
+            <div class="bg-surface-container rounded-md p-3 mb-3">
+              <p id="selected-text" class="text-sm text-on-surface leading-relaxed">矩阵运算包括加法、减法和乘法。让我们通过一个例子来理解矩阵乘法</p>
+            </div>
+            <!-- 项目名称 + 创建按钮 -->
+            <div class="flex items-center gap-3">
+              <div class="flex-1">
+                <label class="text-xs text-on-surface-variant mb-1 block">项目名称</label>
+                <input id="input-project-name" type="text" value="5月6日" class="w-full bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"/>
+              </div>
+              <div class="flex-shrink-0 pt-5">
+                <button id="btn-create-clip" class="bg-primary text-on-primary px-5 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+                  <i data-lucide="scissors" class="w-3.5 h-3.5"></i>创建剪切片段
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+    <!-- @main-content:end -->
+  </div>
+
+  <script>lucide.createIcons();</script>
+
+  <script>
+  $(function() {
+
+    // === 段落选择交互 ===
+    // 点击段落进行选择/取消选择，支持范围选择：
+    // 1. 点击未选中段落：如果已有0个选中，选中当前段；如果已有1个选中，选中当前段作为范围终点（两个之间的段落全部选中）
+    // 2. 点击已选中段落：取消该段选中状态，若取消的是起止点则重新计算范围
+    // 3. 选中后更新底部选段操作区域的范围和文案
+    var selectedIndices = [3, 4]; // 默认选中第4、5段
+
+    function updateSelectionUI() {
+      $('.paragraph-item').each(function() {
+        var idx = parseInt($(this).data('index'));
+        if (selectedIndices.includes(idx)) {
+          $(this).addClass('selected');
+          $(this).removeClass('border-transparent hover:bg-surface-container/50');
+          $(this).addClass('border-primary bg-primary/5');
+          $(this).find('[data-lucide="clock"]').removeClass('text-on-surface-variant').addClass('text-primary');
+          $(this).find('.font-mono').removeClass('text-on-surface-variant').addClass('text-primary font-medium');
+          // 添加已选中标签（如果没有的话）
+          if ($(this).find('.selected-badge').length === 0) {
+            $(this).find('.font-mono').after('<span class="selected-badge inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-primary/15 text-primary">已选中</span>');
+          }
+        } else {
+          $(this).removeClass('selected');
+          $(this).removeClass('border-primary bg-primary/5');
+          $(this).addClass('border-transparent hover:bg-surface-container/50');
+          $(this).find('[data-lucide="clock"]').removeClass('text-primary').addClass('text-on-surface-variant');
+          $(this).find('.font-mono').removeClass('text-primary font-medium').addClass('text-on-surface-variant');
+          $(this).find('.selected-badge').remove();
+        }
+      });
+
+      // 更新底部面板
+      if (selectedIndices.length > 0) {
+        var sorted = selectedIndices.slice().sort(function(a, b) { return a - b; });
+        var items = [];
+        var startTime = '', endTime = '';
+        sorted.forEach(function(idx) {
+          var $item = $('.paragraph-item[data-index="' + idx + '"]');
+          items.push($item.find('p').text());
+          if (!startTime) startTime = $item.data('start');
+          endTime = $item.data('end');
+        });
+        $('#selected-range').text(startTime + ' - ' + endTime);
+        $('#selected-text').text(items.join('。'));
+        $('#selection-panel').find('.text-xs.text-on-surface-variant').text('（' + selectedIndices.length + '个段落）');
+      } else {
+        $('#selected-range').text('--:-- - --:--');
+        $('#selected-text').text('请点击段落选择剪切片段');
+        $('#selection-panel').find('.text-xs.text-on-surface-variant').text('（0个段落）');
+      }
+    }
+
+    $('#script-list').on('click', '.paragraph-item', function() {
+      var idx = parseInt($(this).data('index'));
+      if (selectedIndices.includes(idx)) {
+        // 取消选中
+        selectedIndices = selectedIndices.filter(function(i) { return i !== idx; });
+      } else {
+        // 范围选择：如果已有选中项，选择当前项与已有项之间的所有段落
+        if (selectedIndices.length > 0) {
+          var minIdx = Math.min.apply(null, selectedIndices);
+          var maxIdx = Math.max.apply(null, selectedIndices);
+          var newMin = Math.min(minIdx, idx);
+          var newMax = Math.max(maxIdx, idx);
+          selectedIndices = [];
+          for (var i = newMin; i <= newMax; i++) {
+            selectedIndices.push(i);
+          }
+        } else {
+          selectedIndices = [idx];
+        }
+      }
+      updateSelectionUI();
+    });
+
+    // === 标签页切换 ===
+    $('#tab-script').on('click', function() {
+      $(this).addClass('bg-surface rounded-md shadow-sm text-on-surface');
+      $(this).removeClass('text-on-surface-variant');
+      $('#tab-keyframe').removeClass('bg-surface rounded-md shadow-sm text-on-surface');
+      $('#tab-keyframe').addClass('text-on-surface-variant');
+      // 切换到文案段落视图 - 显示段落列表
+      $('#script-list').show();
+    });
+
+    $('#tab-keyframe').on('click', function() {
+      $(this).addClass('bg-surface rounded-md shadow-sm text-on-surface');
+      $(this).removeClass('text-on-surface-variant');
+      $('#tab-script').removeClass('bg-surface rounded-md shadow-sm text-on-surface');
+      $('#tab-script').addClass('text-on-surface-variant');
+      // 切换到关键帧视图 - 需要后续实现：
+      // 1. 从服务端获取视频关键帧数据
+      // 2. 按时间线展示关键帧缩略图列表
+      // 3. 支持点击关键帧跳转到对应时间点播放
+      console.log('切换到关键帧视图，需加载关键帧缩略图列表');
+    });
+
+    // === 剪切模式切换 ===
+    $('#mode-fast').on('click', function() {
+      $(this).addClass('bg-primary text-on-primary');
+      $(this).removeClass('text-on-surface-variant');
+      $('#mode-precise').removeClass('bg-primary text-on-primary');
+      $('#mode-precise').addClass('text-on-surface-variant');
+      // 极速剪切模式：按段落边界直接剪切，无需手动调整起止时间
+      console.log('切换到极速剪切模式');
+    });
+
+    $('#mode-precise').on('click', function() {
+      $(this).addClass('bg-primary text-on-primary');
+      $(this).removeClass('text-on-surface-variant');
+      $('#mode-fast').removeClass('bg-primary text-on-primary');
+      $('#mode-fast').addClass('text-on-surface-variant');
+      // 精准剪切模式：需后续实现 -
+      // 1. 在段落选中后，显示起止时间微调控件
+      // 2. 用户可拖动时间轴精确调整剪切起点和终点
+      // 3. 支持帧级别精度的时间码输入
+      console.log('切换到精准剪切模式，需显示时间微调控件');
+    });
+
+    // === 播放器交互 ===
+    var isPlaying = false;
+
+    $('#btn-play-center, #btn-play').on('click', function() {
+      isPlaying = !isPlaying;
+      // 播放/暂停切换 - 需后续实现：
+      // 1. 调用视频播放API控制播放/暂停
+      // 2. 更新播放按钮图标（play ↔ pause）
+      // 3. 启动/停止进度条自动更新
+      if (isPlaying) {
+        $('#btn-play').html('<i data-lucide="pause" class="w-5 h-5"></i>');
+        $('#btn-play-center').html('<i data-lucide="pause" class="w-7 h-7 text-on-primary"></i>');
+      } else {
+        $('#btn-play').html('<i data-lucide="play" class="w-5 h-5"></i>');
+        $('#btn-play-center').html('<i data-lucide="play" class="w-7 h-7 text-on-primary ml-1"></i>');
+      }
+      lucide.createIcons();
+    });
+
+    // 进度条点击跳转 - 需后续实现：
+    // 1. 根据点击位置计算目标时间
+    // 2. 调用视频播放API跳转到对应时间点
+    // 3. 更新进度条和时间显示
+    $('#progress-bar').on('click', function(e) {
+      var ratio = e.offsetX / $(this).width();
+      var totalSeconds = 45 * 60 + 30;
+      var targetSeconds = Math.floor(ratio * totalSeconds);
+      var min = Math.floor(targetSeconds / 60);
+      var sec = targetSeconds % 60;
+      console.log('跳转到: ' + String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
+    });
+
+    // === 创建剪切片段 ===
+    $('#btn-create-clip').on('click', function() {
+      var projectName = $('#input-project-name').val();
+      // 创建剪切片段 - 需后续实现：
+      // 1. 校验项目名称不为空
+      // 2. 调用后端API创建剪切片段
+      // 3. 成功后跳转到剪切任务页面
+      console.log('创建剪切片段，项目名称: ' + projectName + '，选中段落: ' + JSON.stringify(selectedIndices));
+      // 跳转到剪切任务页面
+      window.location.href = 'cutter-clips.html?created=true&project=' + encodeURIComponent(projectName);
+    });
+
+    // === 退出按钮 ===
+    $('#btn-logout').on('click', function() {
+      // 退出登录 - 需后续实现：
+      // 1. 清除本地登录状态/Token
+      // 2. 跳转到登录页
+      window.location.href = 'cutter-login.html';
+    });
+
+    // === 全屏按钮 ===
+    $('#btn-fullscreen').on('click', function() {
+      // 全屏播放 - 需后续实现：
+      // 1. 调用 Fullscreen API 将播放器全屏
+      // 2. 全屏状态下显示精简控制条
+      console.log('切换全屏播放');
+    });
+
+    // === 音量控制 ===
+    $('#btn-volume').on('click', function() {
+      // 静音切换 - 需后续实现：
+      // 1. 切换静音/有声状态
+      // 2. 更新音量图标（volume-2 ↔ volume-x）
+      // 3. 调用视频播放API设置静音
+      console.log('切换静音状态');
+    });
+
+  });
+  </script>
+
+</body>
+
+</html>

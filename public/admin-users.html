@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- @nav:start 导航组件，不需要的页面则不要复制此段 -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md ml-1">管理端</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-on-surface-variant">素材库: NAS-Production</span>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">管</div>
+        <span class="text-sm font-medium">管理员</span>
+      </div>
+    </div>
+  </header>
+  <div class="flex" style="height: calc(100vh - 3.5rem)">
+    <aside class="w-52 shrink-0 bg-surface border-r border-outline-variant/20 overflow-y-auto">
+      <div class="p-3 space-y-0.5">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="gauge" class="w-4 h-4"></i>仪表盘
+        </a>
+        <a href="admin-videos.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="video" class="w-4 h-4"></i>原视频管理
+        </a>
+        <a href="admin-preprocess.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="cpu" class="w-4 h-4"></i>预处理监控
+        </a>
+        <a href="admin-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>系统设置
+        </a>
+        <a href="admin-users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium text-sm transition-colors" aria-current="page">
+          <i data-lucide="users" class="w-4 h-4"></i>剪辑师管理
+        </a>
+        <a href="admin-doctor.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>系统诊断
+        </a>
+      </div>
+      <div class="border-t border-outline-variant/30 mx-3 my-2"></div>
+      <div class="p-3 space-y-0.5">
+        <a href="cutter-search.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="scissors" class="w-4 h-4"></i>切换到剪辑端
+        </a>
+      </div>
+    </aside>
+  <!-- @nav:end 导航组件，不需要的页面则不要复制此段 -->
+
+    <main class="flex-1 min-w-0 overflow-y-auto bg-background p-6">
+      <!-- @main-content:start -->
+
+      <!-- 页面标题区 -->
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-on-surface">剪辑师管理</h1>
+        <div class="text-sm text-on-surface-variant">
+          已注册 <span class="font-semibold text-on-surface">8</span> 人，活跃 <span class="font-semibold text-success">5</span> 人
+        </div>
+      </div>
+
+      <!-- 用户列表卡片 -->
+      <div class="bg-surface rounded-lg shadow-card overflow-hidden">
+        <!-- 表头 -->
+        <div class="grid grid-cols-7 px-5 py-3 bg-surface-container text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+          <span>用户ID</span>
+          <span>用户名</span>
+          <span>设备</span>
+          <span>注册时间</span>
+          <span>状态</span>
+          <span>最近活跃</span>
+          <span>操作</span>
+        </div>
+        <!-- 表格内容 -->
+        <div class="divide-y divide-outline-variant/50">
+
+          <!-- 列表-用户1 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-001</span>
+            <span class="text-sm text-on-surface">张剪辑</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-ZJ01</span>
+            <span class="text-sm text-on-surface-variant">2026-05-01</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">已通过</span>
+            <span class="text-sm text-on-surface-variant">10分钟前</span>
+            <button id="btn-disable-001" class="text-error text-sm font-medium hover:underline">禁用</button>
+          </div>
+
+          <!-- 列表-用户2 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-002</span>
+            <span class="text-sm text-on-surface">李视频</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-LS02</span>
+            <span class="text-sm text-on-surface-variant">2026-05-03</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">已通过</span>
+            <span class="text-sm text-on-surface-variant">1小时前</span>
+            <button id="btn-disable-002" class="text-error text-sm font-medium hover:underline">禁用</button>
+          </div>
+
+          <!-- 列表-用户3 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-003</span>
+            <span class="text-sm text-on-surface">王导剪</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-WD03</span>
+            <span class="text-sm text-on-surface-variant">2026-05-05</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">已通过</span>
+            <span class="text-sm text-on-surface-variant">3小时前</span>
+            <button id="btn-disable-003" class="text-error text-sm font-medium hover:underline">禁用</button>
+          </div>
+
+          <!-- 列表-用户4 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-004</span>
+            <span class="text-sm text-on-surface">赵制作</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-ZZ04</span>
+            <span class="text-sm text-on-surface-variant">2026-05-08</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">已通过</span>
+            <span class="text-sm text-on-surface-variant">昨天</span>
+            <button id="btn-disable-004" class="text-error text-sm font-medium hover:underline">禁用</button>
+          </div>
+
+          <!-- 列表-用户5 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-005</span>
+            <span class="text-sm text-on-surface">陈后期</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-CQ05</span>
+            <span class="text-sm text-on-surface-variant">2026-05-10</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">已通过</span>
+            <span class="text-sm text-on-surface-variant">2天前</span>
+            <button id="btn-disable-005" class="text-error text-sm font-medium hover:underline">禁用</button>
+          </div>
+
+          <!-- 列表-用户6 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-006</span>
+            <span class="text-sm text-on-surface">周编辑</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-ZB06</span>
+            <span class="text-sm text-on-surface-variant">2026-06-01</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-warning/15 text-warning w-fit">待审核</span>
+            <span class="text-sm text-on-surface-variant">-</span>
+            <div class="flex items-center gap-3">
+              <button id="btn-approve-006" class="text-success text-sm font-medium hover:underline">通过</button>
+              <button id="btn-reject-006" class="text-error text-sm font-medium hover:underline">拒绝</button>
+            </div>
+          </div>
+
+          <!-- 列表-用户7 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-007</span>
+            <span class="text-sm text-on-surface">吴剪映</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-WY07</span>
+            <span class="text-sm text-on-surface-variant">2026-06-05</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-warning/15 text-warning w-fit">待审核</span>
+            <span class="text-sm text-on-surface-variant">-</span>
+            <div class="flex items-center gap-3">
+              <button id="btn-approve-007" class="text-success text-sm font-medium hover:underline">通过</button>
+              <button id="btn-reject-007" class="text-error text-sm font-medium hover:underline">拒绝</button>
+            </div>
+          </div>
+
+          <!-- 列表-用户8 -->
+          <div class="grid grid-cols-7 px-5 py-3.5 items-center hover:bg-surface-container/50 transition-colors">
+            <span class="text-sm font-medium text-on-surface">CU-008</span>
+            <span class="text-sm text-on-surface">郑素材</span>
+            <span class="text-sm text-on-surface-variant font-mono">DESKTOP-ZS08</span>
+            <span class="text-sm text-on-surface-variant">2026-05-20</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-error/15 text-error w-fit">已禁用</span>
+            <span class="text-sm text-on-surface-variant">15天前</span>
+            <button id="btn-enable-008" class="text-primary text-sm font-medium hover:underline">启用</button>
+          </div>
+
+        </div>
+
+        <!-- 分页信息 -->
+        <div class="flex items-center justify-between px-5 py-3 bg-surface-container/50 border-t border-outline-variant/30">
+          <span class="text-xs text-on-surface-variant">共 8 条记录</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-prev-page" class="px-2.5 py-1 rounded-md text-xs text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors disabled:opacity-40" disabled>上一页</button>
+            <span class="px-2.5 py-1 rounded-md text-xs font-medium text-on-primary bg-primary">1</span>
+            <button id="btn-next-page" class="px-2.5 py-1 rounded-md text-xs text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors disabled:opacity-40" disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- @main-content:end -->
+    </main>
+  </div>
+
+  <script>
+    $(function () {
+      // 禁用按钮 - 点击后将用户状态切换为"已禁用"
+      // 1. 将状态标签文字改为"已禁用"，颜色改为红色(bg-error/15 text-error)
+      // 2. 将操作按钮文字从"禁用"改为"启用"，颜色从红色改为蓝色
+      // 3. 更新按钮id为 btn-enable-xxx
+      $('[id^="btn-disable-"]').on('click', function () {
+        var $row = $(this).closest('.grid');
+        var uid = $(this).attr('id').replace('btn-disable-', '');
+        $row.find('.bg-success\\/15').removeClass('bg-success/15 text-success').addClass('bg-error/15 text-error').text('已禁用');
+        $(this).text('启用').removeClass('text-error').addClass('text-primary').attr('id', 'btn-enable-' + uid);
+        // 重新绑定启用事件
+        $(this).off('click').on('click', function () {
+          var uid2 = $(this).attr('id').replace('btn-enable-', '');
+          $row.find('.bg-error\\/15').removeClass('bg-error/15 text-error').addClass('bg-success/15 text-success').text('已通过');
+          $(this).text('禁用').removeClass('text-primary').addClass('text-error').attr('id', 'btn-disable-' + uid2);
+          bindDisable($(this), $row);
+        });
+      });
+
+      function bindDisable($btn, $row) {
+        $btn.off('click').on('click', function () {
+          var uid = $(this).attr('id').replace('btn-disable-', '');
+          $row.find('.bg-success\\/15').removeClass('bg-success/15 text-success').addClass('bg-error/15 text-error').text('已禁用');
+          $(this).text('启用').removeClass('text-error').addClass('text-primary').attr('id', 'btn-enable-' + uid);
+          $(this).off('click').on('click', function () {
+            var uid2 = $(this).attr('id').replace('btn-enable-', '');
+            $row.find('.bg-error\\/15').removeClass('bg-error/15 text-error').addClass('bg-success/15 text-success').text('已通过');
+            $(this).text('禁用').removeClass('text-primary').addClass('text-error').attr('id', 'btn-disable-' + uid2);
+            bindDisable($(this), $row);
+          });
+        });
+      }
+
+      // 启用按钮 - 点击后将用户状态切换为"已通过"
+      $('[id^="btn-enable-"]').on('click', function () {
+        var $row = $(this).closest('.grid');
+        var uid = $(this).attr('id').replace('btn-enable-', '');
+        $row.find('.bg-error\\/15').removeClass('bg-error/15 text-error').addClass('bg-success/15 text-success').text('已通过');
+        $(this).text('禁用').removeClass('text-primary').addClass('text-error').attr('id', 'btn-disable-' + uid);
+        bindDisable($(this), $row);
+      });
+
+      // 通过按钮 - 点击后将待审核用户状态切换为"已通过"
+      // 1. 状态标签改为"已通过"(绿色)
+      // 2. 操作列的两个按钮(通过/拒绝)替换为单个"禁用"按钮
+      $('[id^="btn-approve-"]').on('click', function () {
+        var $row = $(this).closest('.grid');
+        var uid = $(this).attr('id').replace('btn-approve-', '');
+        $row.find('.bg-warning\\/15').removeClass('bg-warning/15 text-warning').addClass('bg-success/15 text-success').text('已通过');
+        $(this).parent().replaceWith('<button id="btn-disable-' + uid + '" class="text-error text-sm font-medium hover:underline">禁用</button>');
+        // 为新按钮绑定事件
+        $('#btn-disable-' + uid).on('click', function () {
+          var $r = $(this).closest('.grid');
+          $r.find('.bg-success\\/15').removeClass('bg-success/15 text-success').addClass('bg-error/15 text-error').text('已禁用');
+          $(this).text('启用').removeClass('text-error').addClass('text-primary').attr('id', 'btn-enable-' + uid);
+          $(this).off('click').on('click', function () {
+            $r.find('.bg-error\\/15').removeClass('bg-error/15 text-error').addClass('bg-success/15 text-success').text('已通过');
+            $(this).text('禁用').removeClass('text-primary').addClass('text-error').attr('id', 'btn-disable-' + uid);
+            bindDisable($(this), $r);
+          });
+        });
+      });
+
+      // 拒绝按钮 - 点击后将待审核用户状态切换为"已禁用"
+      // 1. 状态标签改为"已禁用"(红色)
+      // 2. 操作列的两个按钮(通过/拒绝)替换为单个"启用"按钮
+      $('[id^="btn-reject-"]').on('click', function () {
+        var $row = $(this).closest('.grid');
+        var uid = $(this).attr('id').replace('btn-reject-', '');
+        $row.find('.bg-warning\\/15').removeClass('bg-warning/15 text-warning').addClass('bg-error/15 text-error').text('已禁用');
+        $(this).parent().replaceWith('<button id="btn-enable-' + uid + '" class="text-primary text-sm font-medium hover:underline">启用</button>');
+        // 为新按钮绑定事件
+        $('#btn-enable-' + uid).on('click', function () {
+          var $r = $(this).closest('.grid');
+          $r.find('.bg-error\\/15').removeClass('bg-error/15 text-error').addClass('bg-success/15 text-success').text('已通过');
+          $(this).text('禁用').removeClass('text-primary').addClass('text-error').attr('id', 'btn-disable-' + uid);
+          bindDisable($(this), $r);
+        });
+      });
+    });
+  </script>
+
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

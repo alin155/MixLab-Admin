@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- @nav:start 导航组件，不需要的页面则不要复制此段 -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md ml-1">管理端</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-on-surface-variant">素材库: NAS-Production</span>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">管</div>
+        <span class="text-sm font-medium">管理员</span>
+      </div>
+    </div>
+  </header>
+  <div class="flex" style="height: calc(100vh - 3.5rem)">
+    <aside class="w-52 shrink-0 bg-surface border-r border-outline-variant/20 overflow-y-auto">
+      <div class="p-3 space-y-0.5">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="gauge" class="w-4 h-4"></i>仪表盘
+        </a>
+        <a href="admin-videos.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="video" class="w-4 h-4"></i>原视频管理
+        </a>
+        <a href="admin-preprocess.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="cpu" class="w-4 h-4"></i>预处理监控
+        </a>
+        <a href="admin-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium text-sm transition-colors" aria-current="page">
+          <i data-lucide="settings" class="w-4 h-4"></i>系统设置
+        </a>
+        <a href="admin-users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="users" class="w-4 h-4"></i>剪辑师管理
+        </a>
+        <a href="admin-doctor.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>系统诊断
+        </a>
+      </div>
+      <div class="border-t border-outline-variant/30 mx-3 my-2"></div>
+      <div class="p-3 space-y-0.5">
+        <a href="cutter-search.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="scissors" class="w-4 h-4"></i>切换到剪辑端
+        </a>
+      </div>
+    </aside>
+  <!-- @nav:end 导航组件，不需要的页面则不要复制此段 -->
+
+    <main class="flex-1 min-w-0 overflow-y-auto bg-background p-6">
+      <!-- @main-content:start -->
+
+      <!-- 页面标题 -->
+      <div class="mb-8">
+        <h1 class="text-2xl font-bold text-on-surface">系统设置</h1>
+        <p class="text-sm text-on-surface-variant mt-1">配置 ASR、素材来源和运行策略</p>
+      </div>
+
+      <div class="space-y-8 max-w-4xl">
+
+        <!-- ==================== ASR 配置卡片 ==================== -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center gap-3 mb-5">
+            <h2 class="text-base font-semibold text-on-surface">ASR 语音识别</h2>
+            <span id="asr-status-badge" class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">已配置</span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- ASR 服务商 -->
+            <div>
+              <label for="asr-provider" class="block text-sm font-medium text-on-surface mb-1.5">ASR 服务商</label>
+              <select id="asr-provider" class="w-full bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors appearance-none cursor-pointer">
+                <option value="dashscope" selected>DashScope</option>
+                <option value="bailian">阿里云百炼</option>
+              </select>
+            </div>
+
+            <!-- API Key -->
+            <div>
+              <label for="asr-api-key" class="block text-sm font-medium text-on-surface mb-1.5">API Key</label>
+              <div class="relative">
+                <input id="asr-api-key" type="password" value="sk-a1b2c3d4e5f6g7h8i9j0" class="w-full bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors pr-20" />
+                <button id="btn-toggle-apikey" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant hover:text-on-surface px-2 py-1 rounded transition-colors">显示</button>
+              </div>
+            </div>
+
+            <!-- 音频模式 -->
+            <div>
+              <label for="asr-audio-mode" class="block text-sm font-medium text-on-surface mb-1.5">音频模式</label>
+              <select id="asr-audio-mode" class="w-full bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors appearance-none cursor-pointer">
+                <option value="mp3_16k_mono_64k" selected>mp3_16k_mono_64k</option>
+                <option value="wav_16k_mono">wav_16k_mono</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 测试连接结果 -->
+          <div id="asr-test-result" class="mt-4 px-3 py-2 rounded-md bg-success/10 text-sm text-success hidden">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 inline-block mr-1 align-text-bottom"></i>
+            连接成功 - DashScope ASR 服务可用
+          </div>
+
+          <!-- 底部按钮 -->
+          <div class="flex items-center gap-3 mt-5 pt-4 border-t border-outline-variant/20">
+            <button id="btn-test-asr" class="bg-surface-container text-on-surface px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-high active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="plug" class="w-3.5 h-3.5"></i>测试连接
+            </button>
+            <button id="btn-save-asr" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>保存配置
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== 素材来源配置卡片 ==================== -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-base font-semibold text-on-surface">素材来源目录</h2>
+            <button id="btn-add-source" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>添加素材来源
+            </button>
+          </div>
+
+          <!-- 来源列表表格 -->
+          <div class="bg-surface rounded-lg overflow-hidden border border-outline-variant/15">
+            <!-- 表头 -->
+            <div class="grid grid-cols-[5rem_1fr_2.5fr_4rem_7rem] px-4 py-3 bg-surface-container text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+              <span>ID</span><span>名称</span><span>路径</span><span>启用</span><span>操作</span>
+            </div>
+            <div id="source-list-body" class="divide-y divide-outline-variant/50">
+              <!-- 列表-素材来源1 -->
+              <div class="grid grid-cols-[5rem_1fr_2.5fr_4rem_7rem] px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-id="sf-001">
+                <span class="text-sm text-on-surface-variant font-mono">sf-001</span>
+                <span class="text-sm font-medium text-on-surface">默认素材目录</span>
+                <span class="text-sm text-on-surface-variant font-mono truncate">/volume1/MixLab/PublicLibrary/source-videos</span>
+                <span class="inline-flex items-center"><i data-lucide="check" class="w-4 h-4 text-success"></i></span>
+                <div class="flex gap-3">
+                  <button class="text-primary text-sm font-medium hover:underline btn-edit-source" data-id="sf-001">编辑</button>
+                  <button class="text-error text-sm font-medium hover:underline btn-delete-source" data-id="sf-001">删除</button>
+                </div>
+              </div>
+              <!-- 列表-素材来源2 -->
+              <div class="grid grid-cols-[5rem_1fr_2.5fr_4rem_7rem] px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-id="sf-002">
+                <span class="text-sm text-on-surface-variant font-mono">sf-002</span>
+                <span class="text-sm font-medium text-on-surface">外部课程录像</span>
+                <span class="text-sm text-on-surface-variant font-mono truncate">/volume1/Courses/2026-Spring</span>
+                <span class="inline-flex items-center"><i data-lucide="check" class="w-4 h-4 text-success"></i></span>
+                <div class="flex gap-3">
+                  <button class="text-primary text-sm font-medium hover:underline btn-edit-source" data-id="sf-002">编辑</button>
+                  <button class="text-error text-sm font-medium hover:underline btn-delete-source" data-id="sf-002">删除</button>
+                </div>
+              </div>
+              <!-- 列表-素材来源3 -->
+              <div class="grid grid-cols-[5rem_1fr_2.5fr_4rem_7rem] px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-id="sf-003">
+                <span class="text-sm text-on-surface-variant font-mono">sf-003</span>
+                <span class="text-sm font-medium text-on-surface">归档视频资源</span>
+                <span class="text-sm text-on-surface-variant font-mono truncate">/volume1/Archive/legacy-videos</span>
+                <span class="inline-flex items-center"><i data-lucide="x" class="w-4 h-4 text-on-surface-variant/40"></i></span>
+                <div class="flex gap-3">
+                  <button class="text-primary text-sm font-medium hover:underline btn-edit-source" data-id="sf-003">编辑</button>
+                  <button class="text-error text-sm font-medium hover:underline btn-delete-source" data-id="sf-003">删除</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 添加素材来源 - 内联表单（默认隐藏） -->
+          <div id="add-source-form" class="mt-4 p-4 rounded-lg bg-surface-container border border-outline-variant/15 hidden">
+            <div class="flex items-end gap-4">
+              <div class="flex-1">
+                <label for="new-source-name" class="block text-sm font-medium text-on-surface mb-1.5">名称</label>
+                <input id="new-source-name" type="text" placeholder="输入来源名称" class="w-full bg-surface border-none rounded-md px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+              </div>
+              <div class="flex-[2]">
+                <label for="new-source-path" class="block text-sm font-medium text-on-surface mb-1.5">路径</label>
+                <input id="new-source-path" type="text" placeholder="/volume1/path/to/source" class="w-full bg-surface border-none rounded-md px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button id="btn-confirm-add-source" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all">确认</button>
+                <button id="btn-cancel-add-source" class="bg-surface-container-high text-on-surface px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-highest active:scale-[0.98] transition-all">取消</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 运行策略卡片 ==================== -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center gap-3 mb-5">
+            <h2 class="text-base font-semibold text-on-surface">运行策略</h2>
+          </div>
+
+          <div class="space-y-5">
+            <!-- 预处理并发数 -->
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="strategy-concurrency" class="block text-sm font-medium text-on-surface">预处理并发数</label>
+                <p class="text-xs text-on-surface-variant mt-0.5">同时执行预处理任务的最大数量</p>
+              </div>
+              <input id="strategy-concurrency" type="number" value="1" min="1" max="10" class="w-24 bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface text-center focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+            </div>
+
+            <!-- 自动扫描 -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="block text-sm font-medium text-on-surface">自动扫描</span>
+                <p class="text-xs text-on-surface-variant mt-0.5">定期扫描素材来源目录中的新增文件</p>
+              </div>
+              <button id="toggle-auto-scan" class="relative w-11 h-6 rounded-full bg-surface-container-high transition-colors cursor-pointer" data-active="false" aria-pressed="false">
+                <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></span>
+              </button>
+            </div>
+
+            <!-- 自动入队 -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="block text-sm font-medium text-on-surface">自动入队</span>
+                <p class="text-xs text-on-surface-variant mt-0.5">扫描到新文件后自动加入预处理队列</p>
+              </div>
+              <button id="toggle-auto-enqueue" class="relative w-11 h-6 rounded-full bg-surface-container-high transition-colors cursor-pointer" data-active="false" aria-pressed="false">
+                <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></span>
+              </button>
+            </div>
+
+            <!-- 自动发布索引 -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="block text-sm font-medium text-on-surface">自动发布索引</span>
+                <p class="text-xs text-on-surface-variant mt-0.5">预处理完成后自动发布到剪辑端索引</p>
+              </div>
+              <button id="toggle-auto-publish" class="relative w-11 h-6 rounded-full bg-primary transition-colors cursor-pointer" data-active="true" aria-pressed="true">
+                <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform translate-x-5"></span>
+              </button>
+            </div>
+
+            <!-- Worker 轮询间隔 -->
+            <div class="flex items-center justify-between">
+              <div>
+                <label for="strategy-poll-interval" class="block text-sm font-medium text-on-surface">Worker 轮询间隔</label>
+                <p class="text-xs text-on-surface-variant mt-0.5">Worker 检查新任务的间隔时间</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="strategy-poll-interval" type="number" value="60" min="10" max="600" class="w-24 bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface text-center focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+                <span class="text-sm text-on-surface-variant">秒</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部按钮 -->
+          <div class="flex items-center gap-3 mt-5 pt-4 border-t border-outline-variant/20">
+            <button id="btn-save-strategy" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>保存策略
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- @main-content:end -->
+    </main>
+  </div>
+
+  <script>lucide.createIcons();</script>
+
+  <script>
+  $(function() {
+
+    // ========== API Key 显示/隐藏 ==========
+    var apiKeyVisible = false;
+    $('#btn-toggle-apikey').on('click', function() {
+      apiKeyVisible = !apiKeyVisible;
+      var $input = $('#asr-api-key');
+      if (apiKeyVisible) {
+        $input.attr('type', 'text');
+        $(this).text('隐藏');
+      } else {
+        $input.attr('type', 'password');
+        $(this).text('显示');
+      }
+    });
+
+    // ========== 测试连接 ==========
+    $('#btn-test-asr').on('click', function() {
+      var $btn = $(this);
+      $btn.prop('disabled', true).text('测试中...');
+      setTimeout(function() {
+        $btn.prop('disabled', false).html('<i data-lucide="plug" class="w-3.5 h-3.5"></i>测试连接');
+        lucide.createIcons();
+        $('#asr-test-result').removeClass('hidden');
+      }, 1200);
+    });
+
+    // ========== 保存 ASR 配置 ==========
+    $('#btn-save-asr').on('click', function() {
+      // 保存配置 - 点击后应实现：
+      // 1. 收集表单数据（服务商、API Key、音频模式）
+      // 2. 调用后端 API 保存配置
+      // 3. 成功后显示保存成功提示（toast）
+      // 4. 失败时显示错误信息
+      console.log('保存ASR配置:', {
+        provider: $('#asr-provider').val(),
+        apiKey: $('#asr-api-key').val(),
+        audioMode: $('#asr-audio-mode').val()
+      });
+    });
+
+    // ========== 添加素材来源 ==========
+    $('#btn-add-source').on('click', function() {
+      $('#add-source-form').removeClass('hidden');
+      $('#new-source-name').val('').focus();
+      $('#new-source-path').val('');
+    });
+
+    $('#btn-cancel-add-source').on('click', function() {
+      $('#add-source-form').addClass('hidden');
+    });
+
+    $('#btn-confirm-add-source').on('click', function() {
+      // 确认添加素材来源 - 点击后应实现：
+      // 1. 校验名称和路径不为空
+      // 2. 调用后端 API 创建素材来源
+      // 3. 成功后在列表中新增一行
+      // 4. 清空并隐藏表单
+      console.log('添加素材来源:', {
+        name: $('#new-source-name').val(),
+        path: $('#new-source-path').val()
+      });
+      $('#add-source-form').addClass('hidden');
+    });
+
+    // ========== 编辑素材来源 ==========
+    // 编辑按钮 - 点击后应实现内联编辑：
+    // 1. 将当前行的名称和路径单元格替换为 input 输入框，自动聚焦
+    // 2. 编辑模式下"编辑"按钮变为"保存"按钮，"删除"按钮变为"取消"按钮
+    // 3. 点击"保存"调用后端 API 更新，成功后恢复文本显示
+    // 4. 点击"取消"恢复原始文本，退出编辑模式
+    $('#source-list-body').on('click', '.btn-edit-source', function() {
+      var id = $(this).data('id');
+      console.log('编辑素材来源:', id);
+    });
+
+    // ========== 删除素材来源 ==========
+    $('#source-list-body').on('click', '.btn-delete-source', function() {
+      var id = $(this).data('id');
+      // 删除按钮 - 点击后应实现：
+      // 1. 弹出确认对话框，提示"确定删除此素材来源？"
+      // 2. 确认后调用后端 API 删除
+      // 3. 成功后从列表中移除该行
+      console.log('删除素材来源:', id);
+      $(this).closest('[data-id="' + id + '"]').fadeOut(300, function() {
+        $(this).remove();
+      });
+    });
+
+    // ========== 开关按钮切换 ==========
+    function bindToggle(btnId) {
+      $('#' + btnId).on('click', function() {
+        var isActive = $(this).data('active') === 'true';
+        if (isActive) {
+          $(this).data('active', 'false').attr('aria-pressed', 'false');
+          $(this).removeClass('bg-primary').addClass('bg-surface-container-high');
+          $(this).find('span').removeClass('translate-x-5');
+        } else {
+          $(this).data('active', 'true').attr('aria-pressed', 'true');
+          $(this).removeClass('bg-surface-container-high').addClass('bg-primary');
+          $(this).find('span').addClass('translate-x-5');
+        }
+      });
+    }
+
+    bindToggle('toggle-auto-scan');
+    bindToggle('toggle-auto-enqueue');
+    bindToggle('toggle-auto-publish');
+
+    // ========== 保存策略 ==========
+    $('#btn-save-strategy').on('click', function() {
+      // 保存策略 - 点击后应实现：
+      // 1. 收集所有策略字段数据
+      // 2. 校证并发数和轮询间隔在合法范围内
+      // 3. 调用后端 API 保存策略
+      // 4. 成功后显示保存成功提示（toast）
+      console.log('保存运行策略:', {
+        concurrency: $('#strategy-concurrency').val(),
+        autoScan: $('#toggle-auto-scan').data('active'),
+        autoEnqueue: $('#toggle-auto-enqueue').data('active'),
+        autoPublish: $('#toggle-auto-publish').data('active'),
+        pollInterval: $('#strategy-poll-interval').val()
+      });
+    });
+
+  });
+  </script>
+
+</body>
+
+</html>

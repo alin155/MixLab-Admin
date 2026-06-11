@@ -1,0 +1,10 @@
+[project]
+requires = ["nodejs-24"]
+
+[dev]
+build = ["sh", "-c", "cp ${COZE_WORKSPACE_PATH}/.cozeproj/prototype/web/*.html ${COZE_WORKSPACE_PATH}/public/"]
+run = ["sh", "-c", "npx server ${COZE_WORKSPACE_PATH}/public -l ${DEPLOY_RUN_PORT}"]
+
+[deploy]
+build = ["sh", "-c", "cp ${COZE_WORKSPACE_PATH}/.cozeproj/prototype/web/*.html ${COZE_WORKSPACE_PATH}/public/"]
+run = ["sh", "-c", "npx server ${COZE_WORKSPACE_PATH}/public -l ${DEPLOY_RUN_PORT}"]
