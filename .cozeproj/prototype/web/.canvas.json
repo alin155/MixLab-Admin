@@ -1,0 +1,84 @@
+{
+  "elements": [
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-dashboard.html"
+      },
+      "title": "管理端仪表盘",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-videos.html"
+      },
+      "title": "原视频管理",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-preprocess.html"
+      },
+      "title": "预处理监控",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-settings.html"
+      },
+      "title": "系统设置",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-users.html"
+      },
+      "title": "剪辑师管理",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/admin-doctor.html"
+      },
+      "title": "系统诊断",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/cutter-login.html"
+      },
+      "title": "剪辑端登录",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/cutter-search.html"
+      },
+      "title": "搜索素材",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/cutter-detail.html"
+      },
+      "title": "视频详情与选段",
+      "size": "web"
+    },
+    {
+      "type": "html",
+      "options": {
+        "path": ".cozeproj/prototype/web/cutter-clips.html"
+      },
+      "title": "本地素材与剪切任务",
+      "size": "web"
+    }
+  ]
+}

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- 剪辑端顶部导航 -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md ml-1">剪辑端</span>
+    </div>
+    <nav class="flex items-center gap-1">
+      <a href="cutter-search.html" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors">搜索素材</a>
+      <a href="cutter-clips.html" class="px-3 py-1.5 text-sm font-medium text-primary bg-primary/10 rounded-md" aria-current="page">本地素材</a>
+      <a href="cutter-clips.html#tasks" id="nav-tasks-tab" class="px-3 py-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-md transition-colors">剪切任务</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">初</div>
+        <span class="text-sm font-medium">小初</span>
+      </div>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <button id="btn-logout" class="text-sm text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>退出
+      </button>
+    </div>
+  </header>
+
+  <!-- @main-content:start -->
+  <main class="flex-1 min-w-0 overflow-y-auto bg-background p-6">
+    <!-- 标签页切换 -->
+    <div class="flex items-center gap-1 mb-6 border-b border-outline-variant/20 pb-0">
+      <button id="tab-local" class="px-4 py-2.5 text-sm font-semibold text-primary border-b-2 border-primary -mb-px transition-colors" data-tab="local">本地素材</button>
+      <button id="tab-tasks" class="px-4 py-2.5 text-sm font-medium text-on-surface-variant border-b-2 border-transparent hover:text-on-surface -mb-px transition-colors" data-tab="tasks">剪切任务</button>
+    </div>
+
+    <!-- ==================== 本地素材视图 ==================== -->
+    <div id="view-local">
+      <!-- 顶部操作栏 -->
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3 flex-1">
+          <div class="relative w-72">
+            <i data-lucide="search" class="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="input-search-local" type="text" placeholder="搜索本地素材..." class="w-full bg-surface-container border-none rounded-md pl-9 pr-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"/>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="filter-all" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-primary/10 text-primary transition-colors">全部项目</button>
+            <button id="filter-0506" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">5月6日</button>
+            <button id="filter-0508" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">5月8日</button>
+          </div>
+        </div>
+        <button id="btn-open-dir" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>打开项目目录
+        </button>
+      </div>
+
+      <!-- 本地素材卡片网格 -->
+      <div id="clips-grid" class="grid grid-cols-3 gap-4">
+
+        <!-- 列表-素材1 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0506">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400&h=200&fit=crop" alt="线性代数课堂板书" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">02:15</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">001-5月6日-C0017</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月6日-线性代数第3讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">02:15</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">极速</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-11 14:30</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-1" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-1" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表-素材2 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0506">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1596495577886-d920f1fb7238?w=400&h=200&fit=crop" alt="线性代数课堂场景" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">01:45</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">002-5月6日-C0020</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月6日-线性代数第3讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">01:45</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">极速</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-11 14:28</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-2" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-2" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表-素材3 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0506">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1509228468518-180dd4864904?w=400&h=200&fit=crop" alt="数学课堂讲解" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">03:30</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">003-5月6日-C0025</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月6日-线性代数第3讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">03:30</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">精准</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-11 14:15</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-3" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-3" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表-素材4 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0508">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=400&h=200&fit=crop" alt="概率论课堂场景" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">04:15</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">001-5月8日-C0003</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月8日-概率论第2讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">04:15</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">极速</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-10 16:45</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-4" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-4" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表-素材5 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0508">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&h=200&fit=crop" alt="概率论黑板讲解" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">02:00</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">002-5月8日-C0010</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月8日-概率论第2讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">02:00</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">极速</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-10 16:30</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-5" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-5" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表-素材6 -->
+        <div class="clip-card bg-surface rounded-lg shadow-card overflow-hidden hover:shadow-float transition-shadow" data-date="0510">
+          <div class="relative h-36 bg-surface-container overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1523050854058-8df90110c8f1?w=400&h=200&fit=crop" alt="数值分析课程" data-category="商业科技" class="w-full h-full object-cover"/>
+            <span class="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">01:30</span>
+          </div>
+          <div class="p-4">
+            <h3 class="text-sm font-semibold text-on-surface truncate">001-5月10日-C0008</h3>
+            <p class="text-xs text-on-surface-variant mt-1 truncate">来源：5月10日-数值分析第2讲</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-on-surface-variant">01:30</span>
+              <span class="text-on-surface-variant/30">|</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">精准</span>
+            </div>
+            <p class="text-xs text-on-surface-variant/60 mt-1.5">创建时间：2026-06-09 11:20</p>
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t border-outline-variant/20">
+              <button id="btn-play-6" class="text-primary text-xs font-medium hover:underline inline-flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i>播放
+              </button>
+              <button id="btn-open-6" class="text-on-surface-variant text-xs font-medium hover:text-on-surface hover:underline inline-flex items-center gap-1">
+                <i data-lucide="folder" class="w-3 h-3"></i>打开目录
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== 剪切任务视图 ==================== -->
+    <div id="view-tasks" class="hidden">
+      <!-- 顶部操作栏 -->
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-1">
+          <button id="status-filter-all" class="status-filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-primary/10 text-primary transition-colors">全部</button>
+          <button id="status-filter-queue" class="status-filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">排队中</button>
+          <button id="status-filter-running" class="status-filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">运行中</button>
+          <button id="status-filter-done" class="status-filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">已完成</button>
+          <button id="status-filter-failed" class="status-filter-btn px-3 py-1.5 text-xs font-medium rounded-md bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">失败</button>
+        </div>
+        <button id="btn-execute-next" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+          <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>执行下一个任务
+        </button>
+      </div>
+
+      <!-- 任务表格 -->
+      <div class="bg-surface rounded-lg shadow-card overflow-hidden">
+        <!-- 表头 -->
+        <div class="grid grid-cols-7 px-4 py-3 bg-surface-container text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+          <span>任务ID</span>
+          <span>来源视频</span>
+          <span>选中文案</span>
+          <span>模式</span>
+          <span>阶段</span>
+          <span>状态</span>
+          <span>操作</span>
+        </div>
+        <div id="task-table-body" class="divide-y divide-outline-variant/50">
+
+          <!-- 列表-任务1 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="running">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260611-0003</span>
+            <span class="text-sm text-on-surface-variant">线性代数第3讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="矩阵运算包括加法...">矩阵运算包括加法...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary w-fit">极速</span>
+            <span class="text-xs text-on-surface-variant font-mono">cut_media</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">运行中</span>
+            </span>
+            <button id="btn-cancel-1" class="text-error text-sm font-medium hover:underline w-fit">取消</button>
+          </div>
+
+          <!-- 列表-任务2 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="running">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260611-0002</span>
+            <span class="text-sm text-on-surface-variant">概率论第2讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="条件概率的定义...">条件概率的定义...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary w-fit">极速</span>
+            <span class="text-xs text-on-surface-variant font-mono">write_project_output</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary">运行中</span>
+            </span>
+            <button id="btn-cancel-2" class="text-error text-sm font-medium hover:underline w-fit">取消</button>
+          </div>
+
+          <!-- 列表-任务3 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="done">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260611-0001</span>
+            <span class="text-sm text-on-surface-variant">数值分析第2讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="数值积分方法...">数值积分方法...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">精准</span>
+            <span class="text-xs text-on-surface-variant font-mono">done</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">完成</span>
+            <button id="btn-open-dir-1" class="text-primary text-sm font-medium hover:underline w-fit">打开目录</button>
+          </div>
+
+          <!-- 列表-任务4 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="done">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260610-0005</span>
+            <span class="text-sm text-on-surface-variant">高等数学第7讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="泰勒展开的应用...">泰勒展开的应用...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary w-fit">极速</span>
+            <span class="text-xs text-on-surface-variant font-mono">done</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">完成</span>
+            <button id="btn-open-dir-2" class="text-primary text-sm font-medium hover:underline w-fit">打开目录</button>
+          </div>
+
+          <!-- 列表-任务5 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="failed">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260610-0004</span>
+            <span class="text-sm text-on-surface-variant">线性代数第2讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="向量空间基底...">向量空间基底...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-primary/10 text-primary w-fit">极速</span>
+            <span class="text-xs text-on-surface-variant font-mono">cut_media</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-error/15 text-error">失败</span>
+            <button id="btn-retry-1" class="text-warning text-sm font-medium hover:underline w-fit">重试</button>
+          </div>
+
+          <!-- 列表-任务6 -->
+          <div class="task-row grid grid-cols-7 px-4 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="queue">
+            <span class="text-sm font-medium text-on-surface font-mono">CJ20260610-0003</span>
+            <span class="text-sm text-on-surface-variant">复变函数第1讲</span>
+            <span class="text-sm text-on-surface-variant truncate pr-2" title="解析函数的性质...">解析函数的性质...</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">精准</span>
+            <span class="text-xs text-on-surface-variant font-mono">queue_wait</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-warning/15 text-warning">排队中</span>
+            </span>
+            <button id="btn-cancel-3" class="text-error text-sm font-medium hover:underline w-fit">取消</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 任务阶段说明 -->
+      <div class="mt-6 p-4 bg-surface-container rounded-lg">
+        <h3 class="text-sm font-semibold text-on-surface mb-2">任务阶段说明</h3>
+        <div class="flex items-center gap-1 text-xs text-on-surface-variant flex-wrap">
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">queue_wait</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">resolve_source</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">cut_media</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">write_project_output</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">preprocess_local_asset</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">generate_cover</span>
+          <i data-lucide="chevron-right" class="w-3 h-3 text-on-surface-variant/40"></i>
+          <span class="inline-flex items-center px-2 py-1 rounded bg-surface font-mono">write_manifest</span>
+        </div>
+      </div>
+    </div>
+  </main>
+  <!-- @main-content:end -->
+
+  <script>
+    $(function () {
+
+      // ========== 标签页切换 ==========
+      $('#tab-local').on('click', function () {
+        $(this).addClass('text-primary border-primary font-semibold').removeClass('text-on-surface-variant border-transparent font-medium');
+        $('#tab-tasks').addClass('text-on-surface-variant border-transparent font-medium').removeClass('text-primary border-primary font-semibold');
+        $('#view-local').removeClass('hidden');
+        $('#view-tasks').addClass('hidden');
+      });
+
+      $('#tab-tasks').on('click', function () {
+        $(this).addClass('text-primary border-primary font-semibold').removeClass('text-on-surface-variant border-transparent font-medium');
+        $('#tab-local').addClass('text-on-surface-variant border-transparent font-medium').removeClass('text-primary border-primary font-semibold');
+        $('#view-tasks').removeClass('hidden');
+        $('#view-local').addClass('hidden');
+      });
+
+      // 导航栏"剪切任务"点击 → 切换到任务标签
+      $('#nav-tasks-tab').on('click', function (e) {
+        e.preventDefault();
+        $('#tab-tasks').trigger('click');
+      });
+
+      // ========== 本地素材筛选 ==========
+      $('.filter-btn').on('click', function () {
+        // 更新按钮样式
+        $('.filter-btn').removeClass('bg-primary/10 text-primary').addClass('bg-surface-container text-on-surface-variant');
+        $(this).removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary/10 text-primary');
+
+        // 筛选卡片
+        var filter = $(this).attr('id').replace('filter-', '');
+        if (filter === 'all') {
+          $('.clip-card').removeClass('hidden');
+        } else {
+          $('.clip-card').each(function () {
+            if ($(this).data('date') === filter) {
+              $(this).removeClass('hidden');
+            } else {
+              $(this).addClass('hidden');
+            }
+          });
+        }
+      });
+
+      // ========== 本地素材搜索 ==========
+      $('#input-search-local').on('input', function () {
+        var keyword = $(this).val().toLowerCase().trim();
+        if (!keyword) {
+          $('.clip-card').removeClass('hidden');
+          return;
+        }
+        $('.clip-card').each(function () {
+          var text = $(this).text().toLowerCase();
+          if (text.indexOf(keyword) >= 0) {
+            $(this).removeClass('hidden');
+          } else {
+            $(this).addClass('hidden');
+          }
+        });
+      });
+
+      // ========== 剪切任务状态筛选 ==========
+      $('.status-filter-btn').on('click', function () {
+        $('.status-filter-btn').removeClass('bg-primary/10 text-primary').addClass('bg-surface-container text-on-surface-variant');
+        $(this).removeClass('bg-surface-container text-on-surface-variant').addClass('bg-primary/10 text-primary');
+
+        var statusFilter = $(this).attr('id').replace('status-filter-', '');
+        if (statusFilter === 'all') {
+          $('.task-row').removeClass('hidden');
+        } else {
+          $('.task-row').each(function () {
+            if ($(this).data('status') === statusFilter) {
+              $(this).removeClass('hidden');
+            } else {
+              $(this).addClass('hidden');
+            }
+          });
+        }
+      });
+
+      // ========== 任务操作按钮 ==========
+      // 取消按钮 - 点击后应实现：
+      // 1. 弹出确认弹窗"确定取消该任务？"
+      // 2. 确认后将该任务行状态文字改为"已取消"，操作按钮移除
+      // 3. 向后端发送取消任务请求
+      $('#task-table-body').on('click', 'button[id^="btn-cancel-"]', function () {
+        var row = $(this).closest('.task-row');
+        console.log('取消任务:', row.find('span:first').text());
+        // 简单交互：隐藏该行
+        row.addClass('hidden');
+      });
+
+      // 重试按钮 - 点击后应实现：
+      // 1. 将该任务状态改为"排队中"，阶段改为 queue_wait
+      // 2. 操作按钮改为"取消"
+      // 3. 向后端发送重试请求，将任务重新加入队列
+      $('#btn-retry-1').on('click', function () {
+        var row = $(this).closest('.task-row');
+        console.log('重试任务:', row.find('span:first').text());
+        // 简单交互：改变状态显示
+        row.find('.task-row-badge, .inline-flex.items-center.px-2').last().replaceWith(
+          '<span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-warning"></span><span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-warning/15 text-warning">排队中</span></span>'
+        );
+        row.data('status', 'queue');
+        $(this).text('取消').removeClass('text-warning').addClass('text-error').attr('id', 'btn-cancel-retry-1');
+      });
+
+      // 打开目录按钮
+      $('button[id^="btn-open-dir-"], button[id^="btn-open-"]').on('click', function () {
+        console.log('打开目录功能需要调用本地文件系统接口');
+      });
+
+      // 打开项目目录
+      $('#btn-open-dir').on('click', function () {
+        console.log('打开项目目录功能需要调用本地文件系统接口');
+      });
+
+      // 执行下一个任务
+      $('#btn-execute-next').on('click', function () {
+        console.log('执行下一个任务：将队列中 queue_wait 状态的下一个任务改为运行中');
+      });
+
+      // 播放按钮 - 点击后应实现：
+      // 1. 打开本地播放器或内嵌播放器播放素材
+      // 2. 需要调用本地文件系统接口获取素材路径
+      $('button[id^="btn-play-"]').on('click', function () {
+        var card = $(this).closest('.clip-card');
+        console.log('播放素材:', card.find('h3').text());
+      });
+
+      // 退出按钮
+      $('#btn-logout').on('click', function () {
+        window.location.href = 'cutter-login.html';
+      });
+
+    });
+  </script>
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

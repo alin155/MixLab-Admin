@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans min-h-screen">
+
+  <!-- @main-content:start -->
+  <main class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-surface rounded-xl shadow-card p-8">
+
+      <!-- Logo 区域 -->
+      <div class="flex flex-col items-center gap-2 mb-8">
+        <i data-lucide="clapperboard" class="w-10 h-10 text-primary"></i>
+        <h1 class="text-2xl font-bold text-on-surface">MixLab</h1>
+        <p class="text-sm text-on-surface-variant">剪辑端</p>
+      </div>
+
+      <!-- 登录表单 -->
+      <form id="login-form" class="space-y-4" onsubmit="return false;">
+
+        <!-- 用户名输入框 -->
+        <div class="relative">
+          <div class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </div>
+          <input id="input-username" type="text" placeholder="请输入用户名"
+                 class="w-full bg-surface-container border-none rounded-lg px-4 py-3 pl-11 text-sm
+                        text-on-surface placeholder:text-on-surface-variant/50
+                        focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+        </div>
+
+        <!-- 设备名称输入框 -->
+        <div class="relative">
+          <div class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">
+            <i data-lucide="monitor" class="w-4 h-4"></i>
+          </div>
+          <input id="input-device" type="text" placeholder="请输入设备名称" value="DESKTOP-ZJ01"
+                 class="w-full bg-surface-container border-none rounded-lg px-4 py-3 pl-11 text-sm
+                        text-on-surface placeholder:text-on-surface-variant/50
+                        focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+        </div>
+
+        <!-- 公共素材库路径输入框 -->
+        <div class="relative">
+          <div class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">
+            <i data-lucide="folder" class="w-4 h-4"></i>
+          </div>
+          <input id="input-public-path" type="text" placeholder="请输入公共素材库路径" value="\\192.168.1.27\MixLab\PublicLibrary"
+                 class="w-full bg-surface-container border-none rounded-lg px-4 py-3 pl-11 text-sm
+                        text-on-surface placeholder:text-on-surface-variant/50
+                        focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+        </div>
+
+        <!-- 本地工作区路径输入框 -->
+        <div class="relative">
+          <div class="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">
+            <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          </div>
+          <input id="input-local-path" type="text" placeholder="请选择本地工作区路径" value="C:\Users\剪辑师\Videos\MixLabLocal"
+                 class="w-full bg-surface-container border-none rounded-lg px-4 py-3 pl-11 text-sm
+                        text-on-surface placeholder:text-on-surface-variant/50
+                        focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors" />
+        </div>
+
+        <!-- 登录按钮 -->
+        <button id="btn-login" type="submit"
+                class="w-full bg-primary text-on-primary rounded-lg px-4 py-3 text-sm font-medium
+                       hover:opacity-90 active:scale-[0.98] transition-all mt-2">
+          登录
+        </button>
+      </form>
+
+      <!-- 登录状态提示区域 -->
+      <div id="login-status" class="mt-4 hidden">
+        <!-- 审核模式提示 -->
+        <div id="status-pending" class="hidden flex items-center gap-2 justify-center py-3 px-4 bg-primary/8 rounded-lg">
+          <i data-lucide="clock" class="w-4 h-4 text-primary"></i>
+          <span class="text-sm text-primary">登录申请已提交，等待管理员审核</span>
+        </div>
+        <!-- 本地可信模式提示 -->
+        <div id="status-trusted" class="hidden flex items-center gap-2 justify-center py-3 px-4 bg-success/8 rounded-lg">
+          <i data-lucide="shield-check" class="w-4 h-4 text-success"></i>
+          <span class="text-sm text-success">本机已自动认证</span>
+          <span id="redirect-countdown" class="text-xs text-success/70 ml-1"></span>
+        </div>
+      </div>
+
+      <!-- 底部信息 -->
+      <div class="mt-6 pt-5 border-t border-outline-variant/20 text-center">
+        <p class="text-sm text-on-surface-variant">
+          首次登录？<a id="link-contact-admin" href="#" class="text-primary hover:underline font-medium">联系管理员获取权限</a>
+        </p>
+      </div>
+
+    </div>
+  </main>
+  <!-- @main-content:end -->
+
+  <script>
+    $(function () {
+      // 登录按钮点击事件
+      $('#btn-login').on('click', function () {
+        var username = $('#input-username').val().trim();
+        var device = $('#input-device').val().trim();
+
+        // 简单校验：用户名不能为空
+        if (!username) {
+          $('#input-username').addClass('ring-2 ring-error/40');
+          $('#input-username').focus();
+          setTimeout(function () {
+            $('#input-username').removeClass('ring-2 ring-error/40');
+          }, 2000);
+          return;
+        }
+
+        // 禁用登录按钮，防止重复点击
+        $(this).prop('disabled', true).text('登录中...');
+
+        // 模拟登录请求延迟
+        setTimeout(function () {
+          $('#login-status').removeClass('hidden');
+
+          // 模拟：根据设备名判断是否为本机可信设备
+          // 实际业务中应由后端判断，此处模拟 DESKTOP-ZJ01 为已信任设备
+          if (device === 'DESKTOP-ZJ01') {
+            // 本地可信模式
+            $('#status-trusted').removeClass('hidden');
+            $('#status-pending').addClass('hidden');
+
+            // 自动跳转倒计时
+            var seconds = 3;
+            $('#redirect-countdown').text(seconds + '秒后自动跳转...');
+            var timer = setInterval(function () {
+              seconds--;
+              if (seconds > 0) {
+                $('#redirect-countdown').text(seconds + '秒后自动跳转...');
+              } else {
+                clearInterval(timer);
+                window.location.href = 'cutter-search.html';
+              }
+            }, 1000);
+          } else {
+            // 审核模式
+            $('#status-pending').removeClass('hidden');
+            $('#status-trusted').addClass('hidden');
+            $('#btn-login').prop('disabled', false).text('登录');
+          }
+        }, 1500);
+      });
+
+      // 联系管理员链接点击
+      $('#link-contact-admin').on('click', function (e) {
+        e.preventDefault();
+        console.log('需要实现联系管理员功能：可跳转至管理员联系方式页面或弹出模态框展示管理员信息');
+      });
+
+      // 输入框获取焦点时移除错误状态
+      $('#input-username').on('focus', function () {
+        $(this).removeClass('ring-2 ring-error/40');
+      });
+    });
+  </script>
+
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

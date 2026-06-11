@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- @nav:start 导航组件，不需要的页面则不要复制此段 -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md ml-1">管理端</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-on-surface-variant">素材库: NAS-Production</span>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">管</div>
+        <span class="text-sm font-medium">管理员</span>
+      </div>
+    </div>
+  </header>
+  <div class="flex" style="height: calc(100vh - 3.5rem)">
+    <aside class="w-52 shrink-0 bg-surface border-r border-outline-variant/20 overflow-y-auto">
+      <div class="p-3 space-y-0.5">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium text-sm transition-colors" aria-current="page">
+          <i data-lucide="gauge" class="w-4 h-4"></i>仪表盘
+        </a>
+        <a href="admin-videos.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="video" class="w-4 h-4"></i>原视频管理
+        </a>
+        <a href="admin-preprocess.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="cpu" class="w-4 h-4"></i>预处理监控
+        </a>
+        <a href="admin-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>系统设置
+        </a>
+        <a href="admin-users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="users" class="w-4 h-4"></i>剪辑师管理
+        </a>
+        <a href="admin-doctor.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>系统诊断
+        </a>
+      </div>
+      <div class="border-t border-outline-variant/30 mx-3 my-2"></div>
+      <div class="p-3 space-y-0.5">
+        <a href="cutter-search.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="scissors" class="w-4 h-4"></i>切换到剪辑端
+        </a>
+      </div>
+    </aside>
+  <!-- @nav:end 导航组件，不需要的页面则不要复制此段 -->
+
+    <main class="flex-1 min-w-0 overflow-y-auto bg-background p-6">
+      <!-- @main-content:start -->
+
+      <!-- 标题区 -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-2xl font-bold text-on-surface">仪表盘</h1>
+          <p class="text-xs text-on-surface-variant mt-1">最近刷新：2026-06-11 14:35:22</p>
+        </div>
+        <button id="btn-refresh" class="bg-surface-container text-on-surface px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-high active:scale-[0.98] transition-all inline-flex items-center gap-2">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>刷新
+        </button>
+      </div>
+
+      <!-- 1. 状态指标卡片行 -->
+      <div class="grid grid-cols-4 gap-4 mb-8">
+        <!-- 指标卡片-素材总数 -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-on-surface-variant font-medium">素材总数</span>
+            <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <i data-lucide="video" class="w-4 h-4 text-primary"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl font-bold text-on-surface">1,247</span>
+            <span class="text-sm text-on-surface-variant ml-1">个视频</span>
+          </div>
+        </div>
+        <!-- 指标卡片-Ready素材 -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-on-surface-variant font-medium">Ready 素材</span>
+            <div class="w-8 h-8 rounded-lg bg-success/10 flex items-center justify-center">
+              <i data-lucide="check-circle" class="w-4 h-4 text-success"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl font-bold text-success">1,089</span>
+            <span class="text-sm text-on-surface-variant ml-1">个</span>
+          </div>
+        </div>
+        <!-- 指标卡片-处理中 -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-on-surface-variant font-medium">处理中</span>
+            <div class="w-8 h-8 rounded-lg bg-warning/10 flex items-center justify-center">
+              <i data-lucide="loader" class="w-4 h-4 text-warning"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl font-bold text-warning">23</span>
+            <span class="text-sm text-on-surface-variant ml-1">个</span>
+          </div>
+        </div>
+        <!-- 指标卡片-失败 -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-on-surface-variant font-medium">失败</span>
+            <div class="w-8 h-8 rounded-lg bg-error/10 flex items-center justify-center">
+              <i data-lucide="alert-circle" class="w-4 h-4 text-error"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl font-bold text-error">15</span>
+            <span class="text-sm text-on-surface-variant ml-1">个</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 预处理进度区域 -->
+      <div class="bg-surface rounded-lg shadow-card p-5 mb-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-on-surface">预处理进度</h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-batch-enqueue" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>批量入队未处理
+            </button>
+            <button id="btn-batch-retry" class="bg-surface-container text-on-surface px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-high active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>批量重试失败
+            </button>
+          </div>
+        </div>
+        <!-- 进度条 -->
+        <div class="w-full bg-surface-container rounded-full h-3 mb-3">
+          <div id="progress-bar" class="bg-primary h-3 rounded-full transition-all duration-500" style="width: 87%"></div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-on-surface">已处理 <span class="font-semibold">1,089</span> / 1,247，队列中 <span class="font-semibold text-warning">23</span>，失败 <span class="font-semibold text-error">15</span></span>
+          <span class="text-sm font-semibold text-primary">87%</span>
+        </div>
+      </div>
+
+      <!-- 3. 素材库状态区域 -->
+      <div class="bg-surface rounded-lg shadow-card p-5 mb-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-on-surface">素材库状态</h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-scan-library" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="scan" class="w-3.5 h-3.5"></i>扫描素材库
+            </button>
+            <button id="btn-publish-index" class="bg-surface-container text-on-surface px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-high active:scale-[0.98] transition-all inline-flex items-center gap-2">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>发布索引
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-x-8 gap-y-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-on-surface-variant">素材库路径</span>
+            <span class="text-sm font-medium text-on-surface font-mono">/volume1/MixLab/PublicLibrary</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-on-surface-variant">索引版本</span>
+            <span class="text-sm font-medium text-on-surface font-mono">v000003</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-on-surface-variant">Ready素材数</span>
+            <span class="text-sm font-semibold text-success">1,089</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-on-surface-variant">索引发布时间</span>
+            <span class="text-sm font-medium text-on-surface">2026-06-11 14:30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 最近活动区域 & 5. 系统健康快速检查 并排 -->
+      <div class="grid grid-cols-3 gap-6">
+        <!-- 最近活动 -->
+        <div class="col-span-2 bg-surface rounded-lg shadow-card p-5">
+          <h2 class="text-base font-semibold text-on-surface mb-4">最近活动</h2>
+          <div class="space-y-0">
+            <!-- 活动-1: 发布索引 -->
+            <div class="flex gap-3 relative pb-4">
+              <div class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0"></div>
+                <div class="w-px flex-1 bg-outline-variant/30 mt-1"></div>
+              </div>
+              <div class="flex-1 min-w-0 pb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm text-on-surface">发布索引 <span class="font-mono font-medium">v000003</span>，包含 12 条新素材</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">成功</span>
+                </div>
+                <span class="text-xs text-on-surface-variant">14:30</span>
+              </div>
+            </div>
+            <!-- 活动-2: 预处理完成 -->
+            <div class="flex gap-3 relative pb-4">
+              <div class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0"></div>
+                <div class="w-px flex-1 bg-outline-variant/30 mt-1"></div>
+              </div>
+              <div class="flex-1 min-w-0 pb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm text-on-surface">预处理完成 <span class="font-mono font-medium">V001247</span></span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">成功</span>
+                </div>
+                <span class="text-xs text-on-surface-variant">14:15</span>
+              </div>
+            </div>
+            <!-- 活动-3: 预处理失败 -->
+            <div class="flex gap-3 relative pb-4">
+              <div class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-error mt-1.5 shrink-0"></div>
+                <div class="w-px flex-1 bg-outline-variant/30 mt-1"></div>
+              </div>
+              <div class="flex-1 min-w-0 pb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm text-on-surface">预处理失败 <span class="font-mono font-medium">V001230</span> — ASR 调用超时</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-error/15 text-error">失败</span>
+                </div>
+                <span class="text-xs text-on-surface-variant">14:02</span>
+              </div>
+            </div>
+            <!-- 活动-4: 扫描发现新视频 -->
+            <div class="flex gap-3 relative pb-4">
+              <div class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0"></div>
+                <div class="w-px flex-1 bg-outline-variant/30 mt-1"></div>
+              </div>
+              <div class="flex-1 min-w-0 pb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm text-on-surface">扫描发现 <span class="font-semibold">3</span> 个新视频</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">成功</span>
+                </div>
+                <span class="text-xs text-on-surface-variant">13:45</span>
+              </div>
+            </div>
+            <!-- 活动-5: 预处理完成 -->
+            <div class="flex gap-3 relative">
+              <div class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0"></div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm text-on-surface">预处理完成 <span class="font-mono font-medium">V001245</span></span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success">成功</span>
+                </div>
+                <span class="text-xs text-on-surface-variant">13:30</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 系统健康快速检查 -->
+        <div class="bg-surface rounded-lg shadow-card p-5">
+          <h2 class="text-base font-semibold text-on-surface mb-4">系统健康</h2>
+          <div class="space-y-3">
+            <!-- 检查项-素材库目录 -->
+            <div class="flex items-center justify-between py-2">
+              <span class="text-sm text-on-surface">素材库目录</span>
+              <span class="inline-flex items-center gap-1 text-sm font-medium text-success">
+                <i data-lucide="check" class="w-4 h-4"></i>正常
+              </span>
+            </div>
+            <!-- 检查项-FFmpeg -->
+            <div class="flex items-center justify-between py-2">
+              <span class="text-sm text-on-surface">FFmpeg</span>
+              <span class="inline-flex items-center gap-1 text-sm font-medium text-success">
+                <i data-lucide="check" class="w-4 h-4"></i>正常
+              </span>
+            </div>
+            <!-- 检查项-ASR Key -->
+            <div class="flex items-center justify-between py-2">
+              <span class="text-sm text-on-surface">ASR Key</span>
+              <span class="inline-flex items-center gap-1 text-sm font-medium text-success">
+                <i data-lucide="check" class="w-4 h-4"></i>正常
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- @main-content:end -->
+    </main>
+  </div>
+
+  <script>
+    $(function () {
+      // 刷新按钮 - 点击后更新刷新时间并模拟刷新效果
+      $('#btn-refresh').on('click', function () {
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        $btn.find('i').addClass('animate-spin');
+        // 模拟刷新：1秒后更新时间并恢复按钮
+        setTimeout(function () {
+          var now = new Date();
+          var timeStr = now.getFullYear() + '-' +
+            String(now.getMonth() + 1).padStart(2, '0') + '-' +
+            String(now.getDate()).padStart(2, '0') + ' ' +
+            String(now.getHours()).padStart(2, '0') + ':' +
+            String(now.getMinutes()).padStart(2, '0') + ':' +
+            String(now.getSeconds()).padStart(2, '0');
+          $btn.closest('.flex').find('.text-xs').text('最近刷新：' + timeStr);
+          $btn.prop('disabled', false);
+          $btn.find('i').removeClass('animate-spin');
+        }, 1000);
+      });
+
+      // 批量入队未处理按钮 - 点击后应实现：
+      // 1. 弹出确认对话框，显示未处理的素材数量
+      // 2. 确认后调用后端 API 将所有未处理素材加入预处理队列
+      // 3. 成功后刷新页面数据，更新进度条和处理中数量
+      $('#btn-batch-enqueue').on('click', function () {
+        console.log('批量入队未处理：将所有未处理素材加入预处理队列');
+      });
+
+      // 批量重试失败按钮 - 点击后应实现：
+      // 1. 弹出确认对话框，显示失败的素材数量
+      // 2. 确认后调用后端 API 重新提交所有失败素材的预处理任务
+      // 3. 成功后刷新页面数据，更新进度条和失败数量
+      $('#btn-batch-retry').on('click', function () {
+        console.log('批量重试失败：重新提交所有失败素材的预处理任务');
+      });
+
+      // 扫描素材库按钮 - 点击后应实现：
+      // 1. 弹出确认对话框，提示扫描可能需要一定时间
+      // 2. 确认后调用后端 API 启动素材库扫描
+      // 3. 扫描期间按钮显示 loading 状态
+      // 4. 扫描完成后更新素材总数和最近活动列表
+      $('#btn-scan-library').on('click', function () {
+        console.log('扫描素材库：启动素材库目录扫描');
+      });
+
+      // 发布索引按钮 - 点击后应实现：
+      // 1. 弹出确认对话框，显示当前 Ready 素材数和即将发布的索引版本号
+      // 2. 确认后调用后端 API 发布新版本索引
+      // 3. 发布期间按钮显示 loading 状态
+      // 4. 发布成功后更新索引版本号和发布时间
+      $('#btn-publish-index').on('click', function () {
+        console.log('发布索引：发布新版本搜索索引');
+      });
+    });
+  </script>
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>
