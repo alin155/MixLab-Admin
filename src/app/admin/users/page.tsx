@@ -1,5 +1,7 @@
 "use client";
 
+import { useState, useEffect, useCallback } from "react";
+import { UserCheck, UserX, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,53 +14,99 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type UserStatus = "approved" | "pending" | "disabled";
-
 interface CutterUser {
   id: string;
   name: string;
   device: string;
-  registeredAt: string;
-  status: UserStatus;
-  lastActive: string;
+  registered_at: string;
+  status: "approved" | "pending" | "disabled";
+  last_active: string;
 }
 
-const statusConfig: Record<UserStatus, { label: string; color: string }> = {
+const statusConfig: Record<string, { label: string; color: string }> = {
   approved: { label: "已通过", color: "bg-success/10 text-success" },
   pending: { label: "待审核", color: "bg-warning/10 text-warning" },
   disabled: { label: "已禁用", color: "bg-destructive/10 text-destructive" },
 };
 
-const mockUsers: CutterUser[] = [
-  { id: "CU-001", name: "张剪辑", device: "DESKTOP-ZJ01", registeredAt: "2026-05-01", status: "approved", lastActive: "10分钟前" },
-  { id: "CU-002", name: "李视频", device: "DESKTOP-LS02", registeredAt: "2026-05-03", status: "approved", lastActive: "1小时前" },
-  { id: "CU-003", name: "王导剪", device: "DESKTOP-WD03", registeredAt: "2026-05-05", status: "approved", lastActive: "3小时前" },
-  { id: "CU-004", name: "赵制作", device: "DESKTOP-ZZ04", registeredAt: "2026-05-08", status: "approved", lastActive: "昨天" },
-  { id: "CU-005", name: "陈后期", device: "DESKTOP-CQ05", registeredAt: "2026-05-10", status: "approved", lastActive: "2天前" },
-  { id: "CU-006", name: "周编辑", device: "DESKTOP-ZB06", registeredAt: "2026-06-01", status: "pending", lastActive: "-" },
-  { id: "CU-007", name: "吴剪映", device: "DESKTOP-WY07", registeredAt: "2026-06-05", status: "pending", lastActive: "-" },
-  { id: "CU-008", name: "郑素材", device: "DESKTOP-ZS08", registeredAt: "2026-05-20", status: "disabled", lastActive: "15天前" },
-];
-
 export default function AdminUsers() {
+  const [users, setUsers] = useState<CutterUser[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchUsers = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/users");
+      const json = await res.json();
+      if (json.ok) {
+        setUsers(json.data.items);
+      }
+    } catch (err) {
+      console.error("Failed to fetch users:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const handleAction = async (userId: string, action: "approve" | "disable") => {
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/${action}`, { method: "POST" });
+      const json = await res.json();
+      if (json.ok) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === userId
+              ? { ...u, status: action === "approve" ? "approved" : "disabled" as CutterUser["status"] }
+              : u
+          )
+        );
+      }
+    } catch (err) {
+      console.error("Action failed:", err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">剪辑师管理</h1>
+        <Card className="shadow-card">
+          <CardContent className="p-6">
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-10 bg-muted animate-pulse rounded" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const activeCount = users.filter((u) => u.status === "approved").length;
+
   return (
     <div className="space-y-4">
+      {/* 标题区 */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">剪辑师管理</h1>
         <span className="text-sm text-muted-foreground">
-          已注册 <span className="font-medium text-foreground">8</span> 人，活跃{" "}
-          <span className="font-medium text-foreground">5</span> 人
+          已注册 {users.length} 人，活跃 {activeCount} 人
         </span>
       </div>
 
+      {/* 用户列表 */}
       <Card className="shadow-card">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-20">用户ID</TableHead>
-                <TableHead>用户名</TableHead>
-                <TableHead>设备</TableHead>
+                <TableHead className="w-24">用户名</TableHead>
+                <TableHead className="w-36">设备</TableHead>
                 <TableHead className="w-28">注册时间</TableHead>
                 <TableHead className="w-20">状态</TableHead>
                 <TableHead className="w-24">最近活跃</TableHead>
@@ -66,48 +114,62 @@ export default function AdminUsers() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockUsers.map((u) => {
-                const cfg = statusConfig[u.status];
+              {users.map((user) => {
+                const cfg = statusConfig[user.status];
                 return (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-mono text-xs">{u.id}</TableCell>
-                    <TableCell className="font-medium text-sm">{u.name}</TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {u.device}
-                    </TableCell>
-                    <TableCell className="text-sm">{u.registeredAt}</TableCell>
+                  <TableRow key={user.id}>
+                    <TableCell className="font-mono text-xs">{user.id}</TableCell>
+                    <TableCell className="text-sm font-medium">{user.name}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{user.device}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{user.registered_at}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" className={`text-xs ${cfg.color}`}>
                         {cfg.label}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {u.lastActive}
-                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{user.last_active}</TableCell>
                     <TableCell className="text-right">
-                      {u.status === "pending" ? (
-                        <div className="flex justify-end gap-1">
-                          <Button size="sm" className="text-xs h-7">
+                      {user.status === "pending" && (
+                        <div className="flex gap-1 justify-end">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs h-7 text-success hover:text-success"
+                            onClick={() => handleAction(user.id, "approve")}
+                          >
+                            <UserCheck className="w-3.5 h-3.5 mr-1" />
                             通过
                           </Button>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
-                            className="text-xs h-7 text-destructive"
+                            className="text-xs h-7 text-destructive hover:text-destructive"
+                            onClick={() => handleAction(user.id, "disable")}
                           >
+                            <UserX className="w-3.5 h-3.5 mr-1" />
                             拒绝
                           </Button>
                         </div>
-                      ) : u.status === "approved" ? (
+                      )}
+                      {user.status === "approved" && (
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
-                          className="text-xs h-7 text-destructive"
+                          className="text-xs h-7 text-destructive hover:text-destructive"
+                          onClick={() => handleAction(user.id, "disable")}
                         >
+                          <UserX className="w-3.5 h-3.5 mr-1" />
                           禁用
                         </Button>
-                      ) : (
-                        <Button size="sm" variant="outline" className="text-xs h-7">
+                      )}
+                      {user.status === "disabled" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs h-7 text-success hover:text-success"
+                          onClick={() => handleAction(user.id, "approve")}
+                        >
+                          <UserCheck className="w-3.5 h-3.5 mr-1" />
                           启用
                         </Button>
                       )}
@@ -118,7 +180,7 @@ export default function AdminUsers() {
             </TableBody>
           </Table>
           <div className="px-4 py-3 border-t border-border">
-            <span className="text-sm text-muted-foreground">共 8 条记录</span>
+            <span className="text-sm text-muted-foreground">共 {users.length} 条记录</span>
           </div>
         </CardContent>
       </Card>

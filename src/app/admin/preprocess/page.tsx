@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Play,
-  Square,
+  PlayCircle,
+  StopCircle,
   Upload,
-  Circle,
+  RotateCcw,
+  Play,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,50 +20,83 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const phases = [
-  "ffprobe读取信息",
-  "音频提取",
-  "ASR转写",
-  "生成文案",
-  "字幕生成",
-  "关键帧提取",
-  "封面生成",
-];
-
-type JobStatus = "processing" | "done" | "failed" | "queued";
-
 interface PreprocessJob {
-  id: string;
-  videoId: string;
+  job_id: string;
+  source_video_id: string;
   title: string;
-  phase: string;
+  stage: string;
   duration: string;
-  status: JobStatus;
+  status: "processing" | "done" | "failed" | "queued";
 }
 
-const mockJobs: PreprocessJob[] = [
-  { id: "JOB-20260611-003", videoId: "V000130", title: "常微分方程第6讲", phase: "ASR转写", duration: "3m 20s", status: "processing" },
-  { id: "JOB-20260611-002", videoId: "V000129", title: "复变函数第1讲", phase: "生成封面", duration: "2m 15s", status: "processing" },
-  { id: "JOB-20260611-001", videoId: "V000128", title: "运筹学第4讲", phase: "完成", duration: "8m 45s", status: "done" },
-  { id: "JOB-20260610-008", videoId: "V000126", title: "离散数学第3讲", phase: "完成", duration: "6m 30s", status: "done" },
-  { id: "JOB-20260610-007", videoId: "V000125", title: "数学分析第5讲", phase: "ASR转写", duration: "5m 10s", status: "failed" },
-  { id: "JOB-20260610-006", videoId: "V000124", title: "解析几何第1讲", phase: "等待中", duration: "-", status: "queued" },
-  { id: "JOB-20260610-005", videoId: "V000123", title: "概率论第2讲", phase: "ASR转写", duration: "1m 50s", status: "processing" },
-  { id: "JOB-20260610-004", videoId: "V000122", title: "线性代数第2讲", phase: "完成", duration: "7m 20s", status: "done" },
-];
+const stageLabels: Record<string, string> = {
+  waiting: "等待中",
+  probe: "ffprobe",
+  extract_audio: "音频提取",
+  asr: "ASR转写",
+  transcript: "生成文案",
+  subtitles: "字幕生成",
+  keyframes: "关键帧提取",
+  cover: "封面生成",
+  done: "完成",
+};
 
-const statusStyle: Record<JobStatus, { label: string; color: string }> = {
+const statusConfig: Record<string, { label: string; color: string }> = {
   processing: { label: "处理中", color: "bg-primary/10 text-primary" },
   done: { label: "完成", color: "bg-success/10 text-success" },
   failed: { label: "失败", color: "bg-destructive/10 text-destructive" },
   queued: { label: "排队中", color: "bg-warning/10 text-warning" },
 };
 
-export default function AdminPreprocess() {
-  const [filter, setFilter] = useState<string>("all");
+const pipelineStages = [
+  "probe",
+  "extract_audio",
+  "asr",
+  "transcript",
+  "subtitles",
+  "keyframes",
+  "cover",
+];
 
-  const filtered =
-    filter === "all" ? mockJobs : mockJobs.filter((j) => j.status === filter);
+export default function AdminPreprocess() {
+  const [jobs, setJobs] = useState<PreprocessJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState("all");
+
+  const fetchJobs = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/preprocess/jobs");
+      const json = await res.json();
+      if (json.ok) {
+        setJobs(json.data.items);
+      }
+    } catch (err) {
+      console.error("Failed to fetch jobs:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchJobs();
+  }, [fetchJobs]);
+
+  const filtered = filter === "all" ? jobs : jobs.filter((j) => j.status === filter);
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">预处理监控</h1>
+        <div className="grid grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="shadow-card">
+              <CardContent className="p-5"><div className="h-20 bg-muted animate-pulse rounded" /></CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -70,10 +104,12 @@ export default function AdminPreprocess() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">预处理监控</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Play className="w-3.5 h-3.5" />
             批量入队未处理
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <RotateCcw className="w-3.5 h-3.5" />
             批量重试失败
           </Button>
         </div>
@@ -84,26 +120,14 @@ export default function AdminPreprocess() {
         <Card className="shadow-card">
           <CardContent className="p-5">
             <div className="flex items-center gap-2 mb-3">
-              <Circle className="w-2.5 h-2.5 fill-success text-success" />
-              <span className="text-sm font-semibold">预处理 Worker</span>
+              <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              <span className="text-sm font-medium">预处理 Worker</span>
+              <Badge variant="secondary" className="bg-success/10 text-success text-xs">运行中</Badge>
             </div>
-            <div className="space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">状态</span>
-                <span className="text-success font-medium">运行中</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">并发数</span>
-                <span className="font-medium">1</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">已处理</span>
-                <span className="font-medium">1,089</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">运行时间</span>
-                <span className="font-medium">2h 34m</span>
-              </div>
+            <div className="space-y-1 text-sm text-muted-foreground">
+              <p>并发数: <span className="text-foreground">1</span></p>
+              <p>已处理: <span className="text-foreground">{jobs.filter((j) => j.status === "done").length}</span></p>
+              <p>运行时间: <span className="text-foreground">2h 34m</span></p>
             </div>
           </CardContent>
         </Card>
@@ -111,46 +135,32 @@ export default function AdminPreprocess() {
         <Card className="shadow-card">
           <CardContent className="p-5">
             <div className="flex items-center gap-2 mb-3">
-              <Circle className="w-2.5 h-2.5 fill-muted-foreground text-muted-foreground" />
-              <span className="text-sm font-semibold">索引发布</span>
+              <div className="w-2 h-2 rounded-full bg-muted-foreground" />
+              <span className="text-sm font-medium">索引发布</span>
+              <Badge variant="secondary" className="bg-muted text-muted-foreground text-xs">空闲</Badge>
             </div>
-            <div className="space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">状态</span>
-                <span className="text-muted-foreground font-medium">空闲</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">当前版本</span>
-                <span className="font-medium">v000003</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">上次发布</span>
-                <span className="font-medium">2026-06-11 14:30</span>
-              </div>
+            <div className="space-y-1 text-sm text-muted-foreground">
+              <p>当前版本: <span className="text-foreground">v000003</span></p>
+              <p>上次发布: <span className="text-foreground">2026-06-11 14:30</span></p>
             </div>
           </CardContent>
         </Card>
 
         <Card className="shadow-card">
           <CardContent className="p-5">
-            <p className="text-sm font-semibold mb-3">操作控制</p>
-            <div className="space-y-2">
-              <Button
-                size="sm"
-                className="w-full gap-1.5 bg-success hover:bg-success/90 text-white"
-              >
-                <Play className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-sm font-medium">操作控制</span>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Button size="sm" className="gap-1.5 bg-success hover:bg-success/90 text-white">
+                <PlayCircle className="w-3.5 h-3.5" />
                 启动预处理
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full gap-1.5 text-destructive hover:text-destructive"
-              >
-                <Square className="w-3.5 h-3.5" />
+              <Button size="sm" variant="outline" className="gap-1.5 text-destructive hover:text-destructive">
+                <StopCircle className="w-3.5 h-3.5" />
                 停止预处理
               </Button>
-              <Button size="sm" className="w-full gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5">
                 <Upload className="w-3.5 h-3.5" />
                 立即发布索引
               </Button>
@@ -173,7 +183,7 @@ export default function AdminPreprocess() {
                   className="text-xs h-7"
                   onClick={() => setFilter(f)}
                 >
-                  {f === "all" ? "全部" : f === "processing" ? "处理中" : f === "done" ? "已完成" : "失败"}
+                  {f === "all" ? "全部" : statusConfig[f]?.label || f}
                 </Button>
               ))}
             </div>
@@ -183,7 +193,7 @@ export default function AdminPreprocess() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>任务ID</TableHead>
+                <TableHead className="w-36">任务ID</TableHead>
                 <TableHead className="w-24">视频ID</TableHead>
                 <TableHead>标题</TableHead>
                 <TableHead className="w-24">阶段</TableHead>
@@ -193,26 +203,34 @@ export default function AdminPreprocess() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((j) => {
-                const st = statusStyle[j.status];
+              {filtered.map((job) => {
+                const cfg = statusConfig[job.status];
                 return (
-                  <TableRow key={j.id}>
-                    <TableCell className="font-mono text-xs">{j.id}</TableCell>
-                    <TableCell className="font-mono text-xs">{j.videoId}</TableCell>
-                    <TableCell className="font-medium text-sm">{j.title}</TableCell>
-                    <TableCell className="text-sm">{j.phase}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {j.duration}
-                    </TableCell>
+                  <TableRow key={job.job_id}>
+                    <TableCell className="font-mono text-xs">{job.job_id}</TableCell>
+                    <TableCell className="font-mono text-xs">{job.source_video_id}</TableCell>
+                    <TableCell className="text-sm">{job.title}</TableCell>
+                    <TableCell className="text-sm">{stageLabels[job.stage] || job.stage}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{job.duration}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className={`text-xs ${st.color}`}>
-                        {st.label}
+                      <Badge variant="secondary" className={`text-xs ${cfg.color}`}>
+                        {cfg.label}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-xs h-7">
-                        {j.status === "failed" ? "重试" : j.status === "processing" || j.status === "queued" ? "取消" : "查看"}
-                      </Button>
+                      {job.status === "failed" ? (
+                        <Button variant="ghost" size="sm" className="text-xs h-7">
+                          重试
+                        </Button>
+                      ) : job.status === "processing" ? (
+                        <Button variant="ghost" size="sm" className="text-xs h-7 text-destructive">
+                          取消
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="sm" className="text-xs h-7">
+                          查看
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -228,22 +246,15 @@ export default function AdminPreprocess() {
           <CardTitle className="text-base font-semibold">预处理阶段</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            {phases.map((p, i) => (
-              <div key={p} className="flex items-center gap-2 shrink-0">
-                <div
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium ${
-                    i < 3
-                      ? "bg-primary/10 text-primary"
-                      : i === 3
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {p}
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {pipelineStages.map((stage, i) => (
+              <div key={stage} className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-primary/10 text-primary">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                  {stageLabels[stage]}
                 </div>
-                {i < phases.length - 1 && (
-                  <span className="text-muted-foreground text-xs">→</span>
+                {i < pipelineStages.length - 1 && (
+                  <span className="text-muted-foreground">→</span>
                 )}
               </div>
             ))}

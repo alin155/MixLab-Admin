@@ -1,15 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Search,
-  X,
-  Clapperboard,
-  LogOut,
-} from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Search, X, Video, Clock, User } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -17,28 +13,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import Link from "next/link";
 
 interface SearchResult {
-  id: string;
+  source_video_id: string;
   title: string;
   lecturer: string;
-  duration: string;
-  excerpt: string;
-  matchStart: string;
-  matchEnd: string;
+  course: string;
+  duration_ms: number;
+  match_text: string;
+  match_begin_ms: number;
+  match_end_ms: number;
 }
 
-const mockResults: SearchResult[] = [
-  { id: "V000001", title: "5月6日-线性代数第3讲", lecturer: "张教授", duration: "45:30", excerpt: "今天我们来讲线性代数中的矩阵运算...", matchStart: "03:25", matchEnd: "05:40" },
-  { id: "V000002", title: "5月8日-线性代数第4讲", lecturer: "张教授", duration: "42:15", excerpt: "线性代数的向量空间是...", matchStart: "12:10", matchEnd: "14:30" },
-  { id: "V000003", title: "5月10日-线性代数复习", lecturer: "张教授", duration: "55:20", excerpt: "回顾线性代数的核心概念...", matchStart: "01:05", matchEnd: "03:20" },
-  { id: "V000004", title: "5月6日-高等数学第7讲", lecturer: "李教授", duration: "52:15", excerpt: "这个定理与线性代数中的...", matchStart: "25:40", matchEnd: "27:15" },
-  { id: "V000005", title: "5月12日-数值分析第2讲", lecturer: "王教授", duration: "35:20", excerpt: "数值方法在线性代数方程组...", matchStart: "08:30", matchEnd: "10:45" },
-  { id: "V000006", title: "5月14日-应用数学第3讲", lecturer: "赵教授", duration: "48:10", excerpt: "线性代数在工程中的应用...", matchStart: "20:15", matchEnd: "22:30" },
-];
+function formatMs(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}`;
+}
 
-const courseStats = [
+function formatDuration(ms: number): string {
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return h > 0 ? `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}` : `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+const courseCategories = [
   { name: "线性代数", count: 45 },
   { name: "高等数学", count: 38 },
   { name: "概率论", count: 32 },
@@ -47,39 +49,62 @@ const courseStats = [
   { name: "离散数学", count: 21 },
 ];
 
-function HighlightedText({ text, keyword }: { text: string; keyword: string }) {
-  if (!keyword) return <>{text}</>;
-  const parts = text.split(keyword);
-  return (
-    <>
-      {parts.map((part, i) => (
-        <span key={i}>
-          {part}
-          {i < parts.length - 1 && (
-            <mark className="bg-primary/20 text-primary rounded px-0.5">
-              {keyword}
-            </mark>
-          )}
-        </span>
-      ))}
-    </>
-  );
-}
-
 export default function CutterSearch() {
+  const router = useRouter();
   const [query, setQuery] = useState("线性代数");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [totalResults, setTotalResults] = useState(0);
+
+  const doSearch = useCallback(async (q: string) => {
+    if (!q.trim()) {
+      setResults([]);
+      setTotalResults(0);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/cutter/source-search?query=${encodeURIComponent(q)}&limit=20`);
+      const json = await res.json();
+      if (json.data?.items) {
+        setResults(json.data.items);
+        setTotalResults(json.data.items.length);
+      }
+    } catch (err) {
+      console.error("Search failed:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    doSearch(query);
+  }, [query, doSearch]);
+
+  const highlightText = (text: string, keyword: string) => {
+    if (!keyword) return text;
+    const parts = text.split(new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+    return parts.map((part, i) =>
+      part.toLowerCase() === keyword.toLowerCase() ? (
+        <mark key={i} className="bg-primary/20 text-foreground px-0.5 rounded">{part}</mark>
+      ) : (
+        part
+      )
+    );
+  };
 
   return (
-    <div className="flex-1 flex flex-col h-full">
-      {/* 搜索区域 */}
-      <div className="p-6 pb-4 space-y-3">
-        <div className="relative max-w-2xl">
+    <div className="flex gap-6">
+      {/* 主内容 */}
+      <div className="flex-1 min-w-0 space-y-4">
+        {/* 搜索框 */}
+        <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
           <Input
-            placeholder="搜索文案内容..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="bg-muted border-none pl-12 h-12 text-base rounded-xl"
+            placeholder="搜索文案内容..."
+            className="bg-card border border-border rounded-xl pl-12 pr-10 h-12 text-base shadow-card"
           />
           {query && (
             <Button
@@ -92,100 +117,106 @@ export default function CutterSearch() {
             </Button>
           )}
         </div>
-        <div className="flex items-center gap-4">
+
+        {/* 筛选行 */}
+        <div className="flex items-center gap-3">
           <Select defaultValue="all">
-            <SelectTrigger className="w-32 bg-muted border-none h-8 text-sm">
+            <SelectTrigger className="w-36 bg-card border-border h-9 text-sm">
               <SelectValue placeholder="全部课程" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部课程</SelectItem>
-              {courseStats.map((c) => (
-                <SelectItem key={c.name} value={c.name}>
-                  {c.name}
-                </SelectItem>
+              {courseCategories.map((c) => (
+                <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select defaultValue="all">
-            <SelectTrigger className="w-32 bg-muted border-none h-8 text-sm">
+            <SelectTrigger className="w-36 bg-card border-border h-9 text-sm">
               <SelectValue placeholder="全部讲师" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部讲师</SelectItem>
-              <SelectItem value="zhang">张教授</SelectItem>
-              <SelectItem value="li">李教授</SelectItem>
-              <SelectItem value="wang">王教授</SelectItem>
-              <SelectItem value="zhao">赵教授</SelectItem>
+              <SelectItem value="张教授">张教授</SelectItem>
+              <SelectItem value="李教授">李教授</SelectItem>
+              <SelectItem value="王教授">王教授</SelectItem>
             </SelectContent>
           </Select>
-          <span className="text-sm text-muted-foreground">
-            找到 <span className="font-medium text-foreground">15</span> 个匹配结果
+          <span className="text-sm text-muted-foreground ml-auto">
+            找到 <strong className="text-foreground">{totalResults}</strong> 个匹配结果
           </span>
         </div>
-      </div>
 
-      {/* 内容区 - 双栏 */}
-      <div className="flex-1 flex gap-6 px-6 pb-6 min-h-0">
-        {/* 搜索结果列表 */}
-        <div className="flex-1 space-y-3 overflow-y-auto">
-          {mockResults.map((r) => (
-            <Card key={r.id} className="shadow-card hover:shadow-float transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex gap-4">
-                  {/* 缩略图 */}
-                  <div className="w-32 h-24 rounded-lg bg-muted shrink-0 flex items-center justify-center">
-                    <Clapperboard className="w-6 h-6 text-muted-foreground" />
+        {/* 搜索结果 */}
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="shadow-card">
+                <CardContent className="p-4"><div className="h-16 bg-muted animate-pulse rounded" /></CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {results.map((item) => (
+              <Card
+                key={item.source_video_id}
+                className="shadow-card hover:shadow-float transition-shadow cursor-pointer"
+                onClick={() => router.push(`/cutter/detail/${item.source_video_id}`)}
+              >
+                <CardContent className="p-4 flex gap-4">
+                  {/* 封面 */}
+                  <div className="w-28 h-20 bg-muted rounded-lg shrink-0 flex items-center justify-center">
+                    <Video className="w-8 h-8 text-muted-foreground/40" />
                   </div>
                   {/* 信息 */}
                   <div className="flex-1 min-w-0">
-                    <Link
-                      href={`/cutter/detail?id=${r.id}`}
-                      className="font-medium text-sm hover:text-primary transition-colors"
-                    >
-                      {r.title}
-                    </Link>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {r.lecturer} | {r.duration}
+                    <h3 className="font-semibold text-sm mb-1 truncate">{item.title}</h3>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground mb-2">
+                      <span className="flex items-center gap-1"><User className="w-3 h-3" />{item.lecturer}</span>
+                      <span>{item.course}</span>
+                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDuration(item.duration_ms)}</span>
+                    </div>
+                    <p className="text-sm text-foreground/80 line-clamp-2">
+                      &ldquo;{highlightText(item.match_text, query)}&rdquo;
                     </p>
-                    <p className="text-sm mt-2 line-clamp-2">
-                      <HighlightedText text={r.excerpt} keyword={query} />
-                    </p>
-                    <p className="text-xs text-primary mt-1.5">
-                      匹配位置：{r.matchStart} - {r.matchEnd}
+                    <p className="text-xs text-primary mt-1">
+                      匹配位置: {formatMs(item.match_begin_ms)} - {formatMs(item.match_end_ms)}
                     </p>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
-        {/* 右侧素材库概览 */}
-        <div className="w-56 shrink-0 space-y-4">
-          <Card className="shadow-card">
-            <CardContent className="p-4">
-              <p className="text-sm font-semibold mb-1">素材库统计</p>
-              <p className="text-2xl font-bold text-primary">1,089</p>
-              <p className="text-xs text-muted-foreground">Ready 素材</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-4">
-              <p className="text-sm font-semibold mb-3">按课程分组</p>
-              <div className="space-y-2">
-                {courseStats.map((c) => (
-                  <div
-                    key={c.name}
-                    className="flex items-center justify-between text-sm cursor-pointer hover:text-primary transition-colors"
-                  >
-                    <span>{c.name}</span>
-                    <span className="text-muted-foreground">{c.count}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      {/* 右侧面板 */}
+      <div className="w-56 shrink-0 space-y-4">
+        <Card className="shadow-card">
+          <CardContent className="p-4">
+            <h3 className="font-semibold text-sm mb-3">素材库概览</h3>
+            <div className="text-2xl font-bold text-primary mb-1">1,089</div>
+            <p className="text-xs text-muted-foreground">Ready 素材</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-card">
+          <CardContent className="p-4">
+            <h3 className="font-semibold text-sm mb-3">课程分类</h3>
+            <div className="space-y-2">
+              {courseCategories.map((cat) => (
+                <div
+                  key={cat.name}
+                  className="flex items-center justify-between text-sm cursor-pointer hover:text-primary transition-colors"
+                  onClick={() => setQuery(cat.name)}
+                >
+                  <span>{cat.name}</span>
+                  <span className="text-xs text-muted-foreground">{cat.count}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

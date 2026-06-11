@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Scan, Play, Search } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Scan, Play, Search, RotateCcw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,11 +31,19 @@ type VideoStatus =
   | "unprocessed";
 
 interface SourceVideo {
-  id: string;
+  source_video_id: string;
   title: string;
-  duration: string;
-  status: VideoStatus;
-  progress: string;
+  relative_path: string;
+  duration_ms: number;
+  width: number;
+  height: number;
+  fps: number;
+  codec: string;
+  file_size: number;
+  preprocess_status: VideoStatus;
+  visible_to_cutters: boolean;
+  lecturer?: string;
+  course?: string;
 }
 
 const statusConfig: Record<
@@ -50,28 +58,101 @@ const statusConfig: Record<
   unprocessed: { label: "未处理", color: "bg-muted text-muted-foreground", action: "入队" },
 };
 
-const mockVideos: SourceVideo[] = [
-  { id: "V000001", title: "5月6日-线性代数第3讲", duration: "45:30", status: "ready", progress: "✓ 完成" },
-  { id: "V000002", title: "5月6日-高等数学第7讲", duration: "52:15", status: "ready", progress: "✓ 完成" },
-  { id: "V000123", title: "5月8日-概率论第2讲", duration: "38:45", status: "processing", progress: "处理中 67%" },
-  { id: "V000124", title: "5月8日-解析几何第1讲", duration: "41:20", status: "queued", progress: "排队中" },
-  { id: "V000125", title: "5月9日-数学分析第5讲", duration: "55:10", status: "failed", progress: "✗ ASR超时" },
-  { id: "V000126", title: "5月9日-离散数学第3讲", duration: "48:30", status: "index-required", progress: "待发布" },
-  { id: "V000127", title: "5月10日-数值分析第2讲", duration: "35:20", status: "unprocessed", progress: "未处理" },
-  { id: "V000128", title: "5月10日-运筹学第4讲", duration: "42:55", status: "ready", progress: "✓ 完成" },
-  { id: "V000129", title: "5月11日-复变函数第1讲", duration: "39:10", status: "processing", progress: "处理中 34%" },
-  { id: "V000130", title: "5月11日-常微分方程第6讲", duration: "50:40", status: "ready", progress: "✓ 完成" },
-];
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(1)} GB`;
+  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(0)} MB`;
+  return `${(bytes / 1024).toFixed(0)} KB`;
+}
 
 export default function AdminVideos() {
+  const [videos, setVideos] = useState<SourceVideo[]>([]);
+  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const filtered = mockVideos.filter((v) => {
-    if (statusFilter !== "all" && v.status !== statusFilter) return false;
-    if (searchQuery && !v.title.includes(searchQuery)) return false;
+  const fetchVideos = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/source-videos");
+      const json = await res.json();
+      if (json.ok) {
+        setVideos(json.data.items);
+      }
+    } catch (err) {
+      console.error("Failed to fetch videos:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchVideos();
+  }, [fetchVideos]);
+
+  const handleAction = async (videoId: string, status: VideoStatus) => {
+    setActionLoading(videoId);
+    try {
+      let url = "";
+      if (status === "unprocessed") {
+        url = `/api/admin/source-videos/${videoId}/queue`;
+      } else if (status === "failed") {
+        url = `/api/admin/source-videos/${videoId}/retry`;
+      } else if (status === "index-required") {
+        url = `/api/admin/source-videos/${videoId}/queue`;
+      }
+      if (url) {
+        const res = await fetch(url, { method: "POST" });
+        const json = await res.json();
+        if (json.ok) {
+          setVideos((prev) =>
+            prev.map((v) =>
+              v.source_video_id === videoId
+                ? { ...v, preprocess_status: "queued" as VideoStatus }
+                : v
+            )
+          );
+        }
+      }
+    } catch (err) {
+      console.error("Action failed:", err);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const filtered = videos.filter((v) => {
+    if (statusFilter !== "all" && v.preprocess_status !== statusFilter) return false;
+    if (searchQuery && !v.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">原视频管理</h1>
+        <Card className="shadow-card">
+          <CardContent className="p-6">
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-10 bg-muted animate-pulse rounded" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -134,36 +215,66 @@ export default function AdminVideos() {
                 <TableHead className="w-24">视频ID</TableHead>
                 <TableHead>标题</TableHead>
                 <TableHead className="w-20">时长</TableHead>
+                <TableHead className="w-20">大小</TableHead>
                 <TableHead className="w-24">状态</TableHead>
-                <TableHead className="w-28">预处理进度</TableHead>
                 <TableHead className="w-24 text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((v) => {
-                const cfg = statusConfig[v.status];
+                const cfg = statusConfig[v.preprocess_status];
                 return (
-                  <TableRow key={v.id}>
+                  <TableRow key={v.source_video_id}>
                     <TableCell>
                       <div className="w-12 h-8 rounded bg-muted flex items-center justify-center">
                         <span className="text-xs text-muted-foreground">MP4</span>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{v.id}</TableCell>
-                    <TableCell className="font-medium text-sm">{v.title}</TableCell>
+                    <TableCell className="font-mono text-xs">{v.source_video_id}</TableCell>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium text-sm">{v.title}</p>
+                        {(v.lecturer || v.course) && (
+                          <p className="text-xs text-muted-foreground">
+                            {[v.lecturer, v.course].filter(Boolean).join(" | ")}
+                          </p>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {v.duration}
+                      {formatDuration(v.duration_ms)}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {formatFileSize(v.file_size)}
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className={`text-xs ${cfg.color}`}>
                         {cfg.label}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm">{v.progress}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-xs h-7">
-                        {cfg.action}
-                      </Button>
+                      {(v.preprocess_status === "unprocessed" || v.preprocess_status === "failed" || v.preprocess_status === "index-required") ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs h-7"
+                          disabled={actionLoading === v.source_video_id}
+                          onClick={() => handleAction(v.source_video_id, v.preprocess_status)}
+                        >
+                          {actionLoading === v.source_video_id ? (
+                            <span className="flex items-center gap-1">
+                              <RotateCcw className="w-3 h-3 animate-spin" />
+                              处理中
+                            </span>
+                          ) : (
+                            cfg.action
+                          )}
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="sm" className="text-xs h-7">
+                          {cfg.action}
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -172,7 +283,7 @@ export default function AdminVideos() {
           </Table>
           <div className="flex items-center justify-between px-4 py-3 border-t border-border">
             <span className="text-sm text-muted-foreground">
-              1-{filtered.length} / 1,247
+              显示 {filtered.length} / {videos.length} 个视频
             </span>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled>

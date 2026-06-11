@@ -1,26 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import {
-  FolderOpen,
-  Play,
-  Clock,
-  Zap,
-  Target,
-  RotateCcw,
-} from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Search, FolderOpen, Play, ExternalLink, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -30,275 +15,278 @@ import {
 } from "@/components/ui/select";
 
 interface LocalClip {
-  id: string;
+  export_clip_id: string;
   title: string;
-  sourceTitle: string;
-  duration: string;
-  cutMode: "copy" | "precise";
-  createdAt: string;
+  source_title: string;
+  begin_ms: number;
+  end_ms: number;
+  duration_text: string;
+  cut_mode: "copy" | "precise";
+  project_title: string;
+  created_at: string;
 }
-
-const mockClips: LocalClip[] = [
-  { id: "E000001", title: "001-5月6日-C0017", sourceTitle: "线性代数第3讲", duration: "02:15", cutMode: "copy", createdAt: "2026-06-11 14:30" },
-  { id: "E000002", title: "002-5月6日-C0020", sourceTitle: "线性代数第3讲", duration: "01:45", cutMode: "copy", createdAt: "2026-06-11 14:35" },
-  { id: "E000003", title: "003-5月6日-C0025", sourceTitle: "线性代数第3讲", duration: "03:30", cutMode: "precise", createdAt: "2026-06-11 14:40" },
-  { id: "E000004", title: "001-5月8日-C0003", sourceTitle: "概率论第2讲", duration: "04:15", cutMode: "copy", createdAt: "2026-06-11 15:00" },
-  { id: "E000005", title: "002-5月8日-C0010", sourceTitle: "概率论第2讲", duration: "02:00", cutMode: "copy", createdAt: "2026-06-11 15:10" },
-  { id: "E000006", title: "001-5月10日-C0008", sourceTitle: "数值分析第2讲", duration: "01:30", cutMode: "precise", createdAt: "2026-06-11 15:20" },
-];
-
-type CutJobStatus = "running" | "done" | "failed" | "queued";
 
 interface CutJob {
-  id: string;
-  sourceTitle: string;
-  selectedText: string;
-  mode: "极速" | "精准";
-  phase: string;
-  status: CutJobStatus;
+  job_id: string;
+  source_title: string;
+  selected_text: string;
+  cut_mode: "copy" | "precise";
+  stage: string;
+  status: "pending" | "running" | "done" | "failed" | "cancelled" | "queued";
 }
 
-const mockCutJobs: CutJob[] = [
-  { id: "CJ20260611-0003", sourceTitle: "线性代数第3讲", selectedText: "矩阵运算包括加法...", mode: "极速", phase: "cut_media", status: "running" },
-  { id: "CJ20260611-0002", sourceTitle: "概率论第2讲", selectedText: "条件概率的定义...", mode: "极速", phase: "write_project_output", status: "running" },
-  { id: "CJ20260611-0001", sourceTitle: "数值分析第2讲", selectedText: "数值积分方法...", mode: "精准", phase: "done", status: "done" },
-  { id: "CJ20260610-0005", sourceTitle: "高等数学第7讲", selectedText: "泰勒展开的应用...", mode: "极速", phase: "done", status: "done" },
-  { id: "CJ20260610-0004", sourceTitle: "线性代数第2讲", selectedText: "向量空间基底...", mode: "极速", phase: "cut_media", status: "failed" },
-  { id: "CJ20260610-0003", sourceTitle: "复变函数第1讲", selectedText: "解析函数的性质...", mode: "精准", phase: "queue_wait", status: "queued" },
-];
-
-const jobStatusConfig: Record<CutJobStatus, { label: string; color: string }> = {
-  running: { label: "运行中", color: "bg-primary/10 text-primary" },
-  done: { label: "完成", color: "bg-success/10 text-success" },
-  failed: { label: "失败", color: "bg-destructive/10 text-destructive" },
-  queued: { label: "排队中", color: "bg-warning/10 text-warning" },
-};
-
-const cutPhases = [
-  "queue_wait",
-  "resolve_source",
-  "cut_media",
-  "write_project_output",
-  "preprocess_local_asset",
-  "generate_cover",
-  "write_manifest",
-];
-
 export default function CutterClips() {
-  const [activeTab, setActiveTab] = useState<"clips" | "jobs">("clips");
+  const [tab, setTab] = useState<"clips" | "jobs">("clips");
+  const [clips, setClips] = useState<LocalClip[]>([]);
+  const [jobs, setJobs] = useState<CutJob[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState("all");
   const [jobFilter, setJobFilter] = useState("all");
 
-  const filteredClips = mockClips.filter((c) => {
-    if (searchQuery && !c.title.includes(searchQuery) && !c.sourceTitle.includes(searchQuery))
-      return false;
-    if (projectFilter !== "all") {
-      const project = c.title.split("-")[1];
-      if (project !== projectFilter) return false;
+  const fetchClips = useCallback(async () => {
+    try {
+      const res = await fetch("/api/cutter/local-clips");
+      const json = await res.json();
+      if (json.data?.items) setClips(json.data.items);
+    } catch (err) {
+      console.error("Failed to fetch clips:", err);
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  const fetchJobs = useCallback(async () => {
+    try {
+      const res = await fetch("/api/cutter/cut-jobs");
+      const json = await res.json();
+      if (json.data?.items) setJobs(json.data.items);
+    } catch (err) {
+      console.error("Failed to fetch jobs:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchClips();
+    fetchJobs();
+  }, [fetchClips, fetchJobs]);
+
+  const filteredClips = clips.filter((clip) => {
+    if (projectFilter !== "all" && clip.project_title !== projectFilter) return false;
+    if (searchQuery && !clip.title.toLowerCase().includes(searchQuery.toLowerCase()) && !clip.source_title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     return true;
   });
 
-  const filteredJobs =
-    jobFilter === "all"
-      ? mockCutJobs
-      : mockCutJobs.filter((j) => j.status === jobFilter);
+  const filteredJobs = jobs.filter((job) => {
+    if (jobFilter !== "all" && job.status !== jobFilter) return false;
+    return true;
+  });
+
+  const statusColors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-800",
+    running: "bg-blue-100 text-blue-800",
+    done: "bg-green-100 text-green-800",
+    failed: "bg-red-100 text-red-800",
+    cancelled: "bg-gray-100 text-gray-800",
+    queued: "bg-yellow-100 text-yellow-800",
+  };
+
+  const stageLabels: Record<string, string> = {
+    queue_wait: "排队等待",
+    resolve_source: "读取源素材",
+    cut_media: "剪切/重编码",
+    write_project_output: "写入交付目录",
+    preprocess_local_asset: "本地素材预处理",
+    generate_cover: "生成封面",
+    write_manifest: "写入清单",
+    done: "完成",
+    waiting: "等待中",
+    asr: "ASR转写",
+    cover: "生成封面",
+  };
+
+  const projects = [...new Set(clips.map((c) => c.project_title))];
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-3 gap-4">
+        {[1, 2, 3].map((i) => (
+          <Card key={i} className="shadow-card">
+            <CardContent className="p-4"><div className="h-32 bg-muted animate-pulse rounded" /></CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="flex-1 p-6 space-y-4">
+    <div className="space-y-4">
       {/* 标签页切换 */}
-      <div className="flex items-center gap-1 bg-muted rounded-lg p-1 w-fit">
+      <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
         <button
-          onClick={() => setActiveTab("clips")}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-            activeTab === "clips"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === "clips" ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          onClick={() => setTab("clips")}
         >
           本地素材
         </button>
         <button
-          onClick={() => setActiveTab("jobs")}
-          className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-            activeTab === "jobs"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
+          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${tab === "jobs" ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          onClick={() => setTab("jobs")}
         >
           剪切任务
         </button>
       </div>
 
-      {activeTab === "clips" ? (
+      {/* 本地素材视图 */}
+      {tab === "clips" && (
         <>
-          {/* 本地素材筛选 */}
-          <div className="flex items-center gap-4">
-            <Input
-              placeholder="搜索本地素材..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-muted border-none max-w-xs"
-            />
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜索本地素材..."
+                className="bg-card border-border pl-9 h-9 text-sm"
+              />
+            </div>
             <Select value={projectFilter} onValueChange={setProjectFilter}>
-              <SelectTrigger className="w-36 bg-muted border-none">
+              <SelectTrigger className="w-36 bg-card border-border h-9 text-sm">
                 <SelectValue placeholder="全部项目" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">全部项目</SelectItem>
-                <SelectItem value="5月6日">5月6日</SelectItem>
-                <SelectItem value="5月8日">5月8日</SelectItem>
+                {projects.map((p) => (
+                  <SelectItem key={p} value={p}>{p}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" className="gap-1.5 ml-auto">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <FolderOpen className="w-3.5 h-3.5" />
               打开项目目录
             </Button>
           </div>
 
-          {/* 素材卡片网格 */}
-          <div className="grid grid-cols-3 gap-4">
-            {filteredClips.map((clip) => (
-              <Card key={clip.id} className="shadow-card hover:shadow-float transition-shadow">
-                <CardContent className="p-4">
-                  <div className="aspect-video bg-muted rounded-lg mb-3 flex items-center justify-center">
-                    <Play className="w-8 h-8 text-muted-foreground" />
-                  </div>
-                  <h3 className="font-medium text-sm truncate">{clip.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    来源：{clip.sourceTitle}
-                  </p>
-                  <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {clip.duration}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      {clip.cutMode === "copy" ? (
-                        <Zap className="w-3 h-3" />
-                      ) : (
-                        <Target className="w-3 h-3" />
-                      )}
-                      {clip.cutMode === "copy" ? "极速" : "精准"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-border">
-                    <span className="text-xs text-muted-foreground">
-                      {clip.createdAt}
-                    </span>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" className="text-xs h-6 px-2">
-                        播放
+          {filteredClips.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              暂无本地素材
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-4">
+              {filteredClips.map((clip) => (
+                <Card key={clip.export_clip_id} className="shadow-card hover:shadow-float transition-shadow">
+                  <CardContent className="p-4">
+                    {/* 封面 */}
+                    <div className="w-full aspect-video bg-muted rounded-lg mb-3 flex items-center justify-center">
+                      <Play className="w-8 h-8 text-muted-foreground/40" />
+                    </div>
+                    <h3 className="font-semibold text-sm mb-1 truncate">{clip.title}</h3>
+                    <p className="text-xs text-muted-foreground mb-2 truncate">来源: {clip.source_title}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+                      <span>{clip.duration_text}</span>
+                      <span>|</span>
+                      <span>{clip.cut_mode === "copy" ? "极速" : "精准"}</span>
+                      <span>|</span>
+                      <span>{clip.created_at}</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" className="flex-1 text-xs gap-1">
+                        <Play className="w-3 h-3" /> 播放
                       </Button>
-                      <Button variant="ghost" size="sm" className="text-xs h-6 px-2">
-                        打开目录
+                      <Button variant="outline" size="sm" className="flex-1 text-xs gap-1">
+                        <ExternalLink className="w-3 h-3" /> 打开目录
                       </Button>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </>
-      ) : (
+      )}
+
+      {/* 剪切任务视图 */}
+      {tab === "jobs" && (
         <>
-          {/* 剪切任务 */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <Select value={jobFilter} onValueChange={setJobFilter}>
-              <SelectTrigger className="w-32 bg-muted border-none">
-                <SelectValue placeholder="全部" />
+              <SelectTrigger className="w-36 bg-card border-border h-9 text-sm">
+                <SelectValue placeholder="全部状态" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">全部</SelectItem>
+                <SelectItem value="all">全部状态</SelectItem>
                 <SelectItem value="queued">排队中</SelectItem>
                 <SelectItem value="running">运行中</SelectItem>
                 <SelectItem value="done">已完成</SelectItem>
                 <SelectItem value="failed">失败</SelectItem>
               </SelectContent>
             </Select>
-            <Button size="sm" className="ml-auto">
+            <Button size="sm" className="gap-1.5">
+              <Loader2 className="w-3.5 h-3.5" />
               执行下一个任务
             </Button>
           </div>
 
           <Card className="shadow-card">
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>任务ID</TableHead>
-                    <TableHead>来源视频</TableHead>
-                    <TableHead>选中文案</TableHead>
-                    <TableHead className="w-16">模式</TableHead>
-                    <TableHead className="w-36">阶段</TableHead>
-                    <TableHead className="w-20">状态</TableHead>
-                    <TableHead className="w-20 text-right">操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredJobs.map((job) => {
-                    const st = jobStatusConfig[job.status];
-                    return (
-                      <TableRow key={job.id}>
-                        <TableCell className="font-mono text-xs">
-                          {job.id}
-                        </TableCell>
-                        <TableCell className="text-sm">{job.sourceTitle}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                          {job.selectedText}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className="text-xs">
-                            {job.mode}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {job.phase}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className={`text-xs ${st.color}`}>
-                            {st.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {job.status === "failed" ? (
-                            <Button variant="ghost" size="sm" className="text-xs h-7 gap-1">
-                              <RotateCcw className="w-3 h-3" />
-                              重试
-                            </Button>
-                          ) : job.status === "done" ? (
-                            <Button variant="ghost" size="sm" className="text-xs h-7">
-                              打开目录
-                            </Button>
-                          ) : (
-                            <Button variant="ghost" size="sm" className="text-xs h-7">
-                              取消
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left p-3 font-medium text-muted-foreground">任务ID</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">来源视频</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">选中文案</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">模式</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">阶段</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">状态</th>
+                    <th className="text-left p-3 font-medium text-muted-foreground">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredJobs.map((job) => (
+                    <tr key={job.job_id} className="border-b border-border/50 hover:bg-muted/50">
+                      <td className="p-3 font-mono text-xs">{job.job_id}</td>
+                      <td className="p-3">{job.source_title}</td>
+                      <td className="p-3 max-w-[200px] truncate text-muted-foreground">{job.selected_text}</td>
+                      <td className="p-3">{job.cut_mode === "copy" ? "极速" : "精准"}</td>
+                      <td className="p-3">{stageLabels[job.stage] || job.stage}</td>
+                      <td className="p-3">
+                        <Badge className={`text-xs ${statusColors[job.status] || "bg-gray-100 text-gray-800"}`}>
+                          {job.status === "done" ? "完成" : job.status === "running" ? "运行中" : job.status === "failed" ? "失败" : job.status === "queued" ? "排队中" : job.status}
+                        </Badge>
+                      </td>
+                      <td className="p-3">
+                        {job.status === "running" && (
+                          <Button variant="ghost" size="sm" className="text-destructive text-xs h-7">取消</Button>
+                        )}
+                        {job.status === "failed" && (
+                          <Button variant="ghost" size="sm" className="text-primary text-xs h-7">重试</Button>
+                        )}
+                        {job.status === "done" && (
+                          <Button variant="ghost" size="sm" className="text-xs h-7 gap-1">
+                            <FolderOpen className="w-3 h-3" /> 打开目录
+                          </Button>
+                        )}
+                        {job.status === "queued" && (
+                          <Button variant="ghost" size="sm" className="text-destructive text-xs h-7">取消</Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </CardContent>
           </Card>
 
-          {/* 阶段说明 */}
+          {/* 任务阶段说明 */}
           <Card className="shadow-card">
             <CardContent className="p-4">
-              <p className="text-sm font-semibold mb-2">剪切阶段流程</p>
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {cutPhases.map((p, i) => (
-                  <div key={p} className="flex items-center gap-1.5 shrink-0">
-                    <span className="px-2 py-1 rounded text-[10px] font-mono bg-muted text-muted-foreground">
-                      {p}
-                    </span>
-                    {i < cutPhases.length - 1 && (
-                      <span className="text-muted-foreground text-xs">→</span>
-                    )}
-                  </div>
+              <h3 className="font-semibold text-sm mb-3">任务阶段</h3>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                {["排队等待", "读取源素材", "剪切/重编码", "写入交付目录", "素材预处理", "生成封面", "写入清单"].map((stage, i) => (
+                  <span key={i} className="flex items-center gap-2">
+                    <span className="whitespace-nowrap">{stage}</span>
+                    {i < 6 && <span className="text-border">→</span>}
+                  </span>
                 ))}
               </div>
             </CardContent>
