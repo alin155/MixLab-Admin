@@ -1,35 +1,66 @@
-import type { Metadata } from 'next';
-import Image from 'next/image';
-
-export const metadata: Metadata = {
-  title: '扣子编程 - AI 开发伙伴',
-  description: '扣子编程，你的 AI 开发伙伴已就位',
-};
+import { Clapperboard } from "lucide-react";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex h-full items-center justify-center bg-background text-foreground transition-colors duration-300 dark:bg-background dark:text-foreground overflow-hidden min-h-screen">
-      {/* 主容器 */}
-      <main className="flex w-full h-full max-w-3xl flex-col items-center justify-center px-16 py-32 sm:items-center">
-        <div className="flex flex-col items-center justify-between gap-4">
-           <Image
-            src="https://lf-coze-web-cdn.coze.cn/obj/eden-cn/lm-lgvj/ljhwZthlaukjlkulzlp/coze-coding/icon/coze-coding.gif"
-            alt="扣子编程 Logo"
-            width={156}
-            height={130}
-          />
-          <div>
-            <div className="flex flex-col items-center gap-2 text-center sm:items-center sm:text-center">
-              <h1 className="max-w-xl text-base font-semibold leading-tight tracking-tight text-foreground dark:text-foreground">
-                应用开发中
-              </h1>
-              <p className="max-w-2xl text-sm leading-8 text-muted-foreground dark:text-muted-foreground">
-                请稍后，页面即将呈现
-              </p>
+    <div className="min-h-screen flex items-center justify-center p-8">
+      <div className="max-w-2xl w-full space-y-8">
+        <div className="text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
+            <Clapperboard className="w-9 h-9 text-primary" />
+          </div>
+          <h1 className="text-3xl font-bold">MixLab</h1>
+          <p className="text-muted-foreground mt-2">
+            视频素材管理与剪辑系统
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-6">
+          {/* 管理端 */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-center">管理端</h2>
+            <div className="space-y-2">
+              {[
+                { href: "/admin/dashboard", label: "仪表盘" },
+                { href: "/admin/videos", label: "原视频管理" },
+                { href: "/admin/preprocess", label: "预处理监控" },
+                { href: "/admin/settings", label: "系统设置" },
+                { href: "/admin/users", label: "剪辑师管理" },
+                { href: "/admin/doctor", label: "系统诊断" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="block p-3 rounded-lg bg-card shadow-card hover:shadow-float transition-shadow text-sm font-medium text-center"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* 剪辑端 */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-center">剪辑端</h2>
+            <div className="space-y-2">
+              {[
+                { href: "/cutter/login", label: "登录" },
+                { href: "/cutter/search", label: "搜索素材" },
+                { href: "/cutter/detail", label: "视频详情与选段" },
+                { href: "/cutter/clips", label: "本地素材与剪切任务" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="block p-3 rounded-lg bg-card shadow-card hover:shadow-float transition-shadow text-sm font-medium text-center"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
