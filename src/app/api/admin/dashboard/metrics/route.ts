@@ -7,6 +7,7 @@ function getDashboardMetrics() {
     processing_count: 23,
     failed_count: 15,
     queued_count: 120,
+    unprocessed_count: 120,
     preprocess_progress: 87,
     index_version: "v000003",
     library_root: "/volume1/MixLab/PublicLibrary",
