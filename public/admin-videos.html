@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://lf-code-agent.coze.cn/obj/x-ai-cn/fonts/google/google-all-fonts.css" rel="stylesheet"/>
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色 === */
+      --color-primary:              #2F6BFF;
+      --color-primary-container:    #E0EAFF;
+      --color-on-primary:           #ffffff;
+      /* === 背景 / 表面 === */
+      --color-background:                 #F6F8FB;
+      --color-surface-container-lowest:   #FFFFFF;
+      --color-surface:                    #FFFFFF;
+      --color-surface-container:          #EDF0F5;
+      --color-surface-container-high:     #E3E7EF;
+      --color-surface-container-highest:  #D8DCE6;
+      /* === 文字 === */
+      --color-on-surface:           #152033;
+      --color-on-surface-variant:   #637089;
+      /* === 功能色 === */
+      --color-success:  #16A37B;
+      --color-error:    #E53935;
+      --color-warning:  #F59E0B;
+      /* === 边框 === */
+      --color-outline:          #C8CDD8;
+      --color-outline-variant:  #E6EAF2;
+      /* === 圆角 === */
+      --radius-sm:   0.25rem;
+      --radius-md:   0.375rem;
+      --radius-lg:   0.5rem;
+      --radius-xl:   0.75rem;
+      --radius-2xl:  1rem;
+      --radius-full: 9999px;
+      /* === 阴影 === */
+      --shadow-card:   0 1px 3px rgba(21, 32, 51, 0.08);
+      --shadow-float:  0 10px 25px rgba(21, 32, 51, 0.12);
+      --shadow-dialog: 0 25px 50px rgba(21, 32, 51, 0.18);
+      /* === 字体 === */
+      --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- @nav:start -->
+  <header class="bg-surface sticky top-0 z-40 h-14 flex items-center justify-between px-6 border-b border-outline-variant/20">
+    <div class="flex items-center gap-2.5">
+      <i data-lucide="clapperboard" class="text-primary w-5 h-5"></i>
+      <span class="font-bold text-base tracking-tight">MixLab</span>
+      <span class="text-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md ml-1">管理端</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-sm text-on-surface-variant">素材库: NAS-Production</span>
+      <div class="w-px h-5 bg-outline-variant/40"></div>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">管</div>
+        <span class="text-sm font-medium">管理员</span>
+      </div>
+    </div>
+  </header>
+  <div class="flex" style="height: calc(100vh - 3.5rem)">
+    <aside class="w-52 shrink-0 bg-surface border-r border-outline-variant/20 overflow-y-auto">
+      <div class="p-3 space-y-0.5">
+        <a href="admin-dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="gauge" class="w-4 h-4"></i>仪表盘
+        </a>
+        <a href="admin-videos.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary/10 text-primary font-medium text-sm transition-colors" aria-current="page">
+          <i data-lucide="video" class="w-4 h-4"></i>原视频管理
+        </a>
+        <a href="admin-preprocess.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="cpu" class="w-4 h-4"></i>预处理监控
+        </a>
+        <a href="admin-settings.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>系统设置
+        </a>
+        <a href="admin-users.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="users" class="w-4 h-4"></i>剪辑师管理
+        </a>
+        <a href="admin-doctor.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="stethoscope" class="w-4 h-4"></i>系统诊断
+        </a>
+      </div>
+      <div class="border-t border-outline-variant/30 mx-3 my-2"></div>
+      <div class="p-3 space-y-0.5">
+        <a href="cutter-search.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium text-sm transition-colors">
+          <i data-lucide="scissors" class="w-4 h-4"></i>切换到剪辑端
+        </a>
+      </div>
+    </aside>
+  <!-- @nav:end -->
+
+    <main class="flex-1 min-w-0 overflow-y-auto bg-background p-6">
+      <!-- @main-content:start -->
+
+      <!-- 页面标题区 -->
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-on-surface">原视频管理</h1>
+        <div class="flex items-center gap-3">
+          <button id="btn-scan-library" class="bg-surface-container text-on-surface border-none px-4 py-2 rounded-md text-sm font-medium hover:bg-surface-container-high active:scale-[0.98] transition-all inline-flex items-center gap-2">
+            <i data-lucide="scan" class="w-3.5 h-3.5"></i>扫描素材库
+          </button>
+          <button id="btn-batch-enqueue" class="bg-primary text-on-primary px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center gap-2">
+            <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>批量入队
+          </button>
+        </div>
+      </div>
+
+      <!-- 筛选栏卡片 -->
+      <div class="bg-surface rounded-lg shadow-card p-4 mb-4">
+        <div class="flex items-center gap-4">
+          <!-- 状态筛选下拉 -->
+          <div class="relative">
+            <select id="filter-status" class="appearance-none bg-surface-container border-none rounded-md px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors pr-8 cursor-pointer">
+              <option value="all">全部状态</option>
+              <option value="unprocessed">未处理</option>
+              <option value="queued">排队中</option>
+              <option value="processing">处理中</option>
+              <option value="index-required">待发布</option>
+              <option value="ready">Ready</option>
+              <option value="failed">失败</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-variant absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <!-- 搜索框 -->
+          <div class="relative flex-1 max-w-sm">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-on-surface-variant/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="input-search" type="text" placeholder="搜索视频标题..." class="w-full bg-surface-container border-none rounded-md pl-9 pr-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors"/>
+          </div>
+
+          <!-- 右侧统计 -->
+          <span id="video-count" class="text-sm text-on-surface-variant ml-auto whitespace-nowrap">共 1,247 个视频</span>
+        </div>
+      </div>
+
+      <!-- 视频列表表格 -->
+      <div id="video-table" class="bg-surface rounded-lg shadow-card overflow-hidden">
+        <!-- 表头 -->
+        <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 bg-surface-container text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+          <span>封面</span>
+          <span>视频ID</span>
+          <span>标题</span>
+          <span>时长</span>
+          <span>状态</span>
+          <span>预处理进度</span>
+          <span>操作</span>
+        </div>
+
+        <!-- 表体 -->
+        <div class="divide-y divide-outline-variant/50">
+
+          <!-- 列表-视频1: V000001 ready -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="ready" data-id="V000001">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?w=80&h=45&fit=crop" alt="线性代数课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000001</span>
+            <span class="text-sm font-medium text-on-surface">5月6日-线性代数第3讲</span>
+            <span class="text-sm text-on-surface-variant">45:30</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">Ready</span>
+            <span class="text-sm text-success inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>完成</span>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000001">查看详情</button>
+          </div>
+
+          <!-- 列表-视频2: V000002 ready -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="ready" data-id="V000002">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1596496050827-8299e0220de1?w=80&h=45&fit=crop" alt="高等数学课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000002</span>
+            <span class="text-sm font-medium text-on-surface">5月6日-高等数学第7讲</span>
+            <span class="text-sm text-on-surface-variant">52:15</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">Ready</span>
+            <span class="text-sm text-success inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>完成</span>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000002">查看详情</button>
+          </div>
+
+          <!-- 列表-视频3: V000123 processing -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="processing" data-id="V000123">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=80&h=45&fit=crop" alt="概率论课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000123</span>
+            <span class="text-sm font-medium text-on-surface">5月8日-概率论第2讲</span>
+            <span class="text-sm text-on-surface-variant">38:45</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/15 text-primary w-fit">处理中</span>
+            <div class="flex items-center gap-2">
+              <div class="w-16 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full" style="width:67%"></div>
+              </div>
+              <span class="text-xs text-primary font-medium">67%</span>
+            </div>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000123">查看详情</button>
+          </div>
+
+          <!-- 列表-视频4: V000124 queued -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="queued" data-id="V000124">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1596495558051-3f0861f576b3?w=80&h=45&fit=crop" alt="解析几何课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000124</span>
+            <span class="text-sm font-medium text-on-surface">5月8日-解析几何第1讲</span>
+            <span class="text-sm text-on-surface-variant">41:20</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-warning/15 text-warning w-fit">排队中</span>
+            <span class="text-sm text-on-surface-variant inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>排队中</span>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000124">查看详情</button>
+          </div>
+
+          <!-- 列表-视频5: V000125 failed -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="failed" data-id="V000125">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=80&h=45&fit=crop" alt="数学分析课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000125</span>
+            <span class="text-sm font-medium text-on-surface">5月9日-数学分析第5讲</span>
+            <span class="text-sm text-on-surface-variant">55:10</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-error/15 text-error w-fit">失败</span>
+            <span class="text-sm text-error inline-flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i>ASR超时</span>
+            <button id="btn-retry-V000125" class="text-error text-sm font-medium hover:underline w-fit btn-retry" data-id="V000125">重试</button>
+          </div>
+
+          <!-- 列表-视频6: V000126 index-required -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="index-required" data-id="V000126">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1509228468518-180dd4864904?w=80&h=45&fit=crop" alt="离散数学课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000126</span>
+            <span class="text-sm font-medium text-on-surface">5月9日-离散数学第3讲</span>
+            <span class="text-sm text-on-surface-variant">48:30</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-purple-500/15 text-purple-600 w-fit">待发布</span>
+            <span class="text-sm text-purple-600 inline-flex items-center gap-1"><i data-lucide="upload" class="w-3.5 h-3.5"></i>待发布</span>
+            <button id="btn-publish-V000126" class="text-purple-600 text-sm font-medium hover:underline w-fit btn-publish" data-id="V000126">发布</button>
+          </div>
+
+          <!-- 列表-视频7: V000127 unprocessed -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="unprocessed" data-id="V000127">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=80&h=45&fit=crop" alt="数值分析课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000127</span>
+            <span class="text-sm font-medium text-on-surface">5月10日-数值分析第2讲</span>
+            <span class="text-sm text-on-surface-variant">35:20</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-surface-container-high text-on-surface-variant w-fit">未处理</span>
+            <span class="text-sm text-on-surface-variant inline-flex items-center gap-1"><i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>未处理</span>
+            <button id="btn-enqueue-V000127" class="text-primary text-sm font-medium hover:underline w-fit btn-enqueue" data-id="V000127">入队</button>
+          </div>
+
+          <!-- 列表-视频8: V000128 ready -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="ready" data-id="V000128">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=80&h=45&fit=crop" alt="运筹学课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000128</span>
+            <span class="text-sm font-medium text-on-surface">5月10日-运筹学第4讲</span>
+            <span class="text-sm text-on-surface-variant">42:55</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">Ready</span>
+            <span class="text-sm text-success inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>完成</span>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000128">查看详情</button>
+          </div>
+
+          <!-- 列表-视频9: V000129 processing -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="processing" data-id="V000129">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1559757175-7cb057fba93c?w=80&h=45&fit=crop" alt="复变函数课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000129</span>
+            <span class="text-sm font-medium text-on-surface">5月11日-复变函数第1讲</span>
+            <span class="text-sm text-on-surface-variant">39:10</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-primary/15 text-primary w-fit">处理中</span>
+            <div class="flex items-center gap-2">
+              <div class="w-16 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full" style="width:34%"></div>
+              </div>
+              <span class="text-xs text-primary font-medium">34%</span>
+            </div>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000129">查看详情</button>
+          </div>
+
+          <!-- 列表-视频10: V000130 ready -->
+          <div class="grid grid-cols-[64px_100px_1fr_72px_96px_120px_100px] px-5 py-3 hover:bg-surface-container/50 transition-colors items-center" data-status="ready" data-id="V000130">
+            <div class="flex items-center">
+              <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=80&h=45&fit=crop" alt="常微分方程课堂录像" data-category="商业科技" class="w-14 h-9 rounded object-cover bg-surface-container">
+            </div>
+            <span class="text-sm font-medium text-on-surface-variant font-mono">V000130</span>
+            <span class="text-sm font-medium text-on-surface">5月11日-常微分方程第6讲</span>
+            <span class="text-sm text-on-surface-variant">50:40</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-success/15 text-success w-fit">Ready</span>
+            <span class="text-sm text-success inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>完成</span>
+            <button class="text-primary text-sm font-medium hover:underline w-fit btn-view-detail" data-id="V000130">查看详情</button>
+          </div>
+
+        </div>
+
+        <!-- 分页控件 -->
+        <div class="flex items-center justify-between px-5 py-3 border-t border-outline-variant/30">
+          <span id="pagination-info" class="text-sm text-on-surface-variant">显示 1-10 / 1,247</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-page" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>上一页
+            </button>
+            <button id="btn-next-page" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors">
+              下一页<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- @main-content:end -->
+    </main>
+  </div>
+
+  <script>
+    $(function () {
+      // 状态筛选 - 根据选中状态过滤表格行
+      $('#filter-status').on('change', function () {
+        var status = $(this).val();
+        if (status === 'all') {
+          $('#video-table [data-status]').show();
+        } else {
+          $('#video-table [data-status]').each(function () {
+            if ($(this).data('status') === status) {
+              $(this).show();
+            } else {
+              $(this).hide();
+            }
+          });
+        }
+      });
+
+      // 搜索框 - 根据标题关键词筛选表格行
+      $('#input-search').on('input', function () {
+        var keyword = $(this).val().toLowerCase().trim();
+        $('#video-table [data-status]').each(function () {
+          var title = $(this).find('.text-on-surface').first().text().toLowerCase();
+          if (title.indexOf(keyword) !== -1) {
+            $(this).show();
+          } else {
+            $(this).hide();
+          }
+        });
+      });
+
+      // 扫描素材库按钮
+      // 点击后应实现：
+      // 1. 弹出确认对话框，提示"将扫描 NAS 素材库中的新增视频文件"
+      // 2. 用户确认后，按钮变为 loading 状态（显示旋转图标 + "扫描中..."）
+      // 3. 扫描完成后，将新发现的视频添加到列表顶部，显示为"未处理"状态
+      // 4. 扫描结果以 toast 通知展示，如"发现 3 个新视频"
+      $('#btn-scan-library').on('click', function () {
+        console.log('扫描素材库：应扫描 NAS 素材库并发现新增视频');
+      });
+
+      // 批量入队按钮
+      // 点击后应实现：
+      // 1. 将所有"未处理"状态的视频批量加入预处理队列
+      // 2. 弹出确认对话框，显示"将把 N 个未处理视频加入预处理队列"
+      // 3. 用户确认后，将对应视频状态从"未处理"变更为"排队中"
+      // 4. 操作完成后以 toast 通知展示结果
+      $('#btn-batch-enqueue').on('click', function () {
+        console.log('批量入队：将未处理视频加入预处理队列');
+      });
+
+      // 入队按钮（单条）
+      // 点击后应实现：
+      // 1. 将该视频加入预处理队列
+      // 2. 视频状态从"未处理"变更为"排队中"
+      // 3. 状态标签和进度列更新为"排队中"样式
+      // 4. 操作按钮变更为"查看详情"
+      $('#video-table').on('click', '.btn-enqueue', function () {
+        var videoId = $(this).data('id');
+        console.log('入队视频：' + videoId);
+      });
+
+      // 重试按钮
+      // 点击后应实现：
+      // 1. 将失败的视频重新加入预处理队列
+      // 2. 视频状态从"失败"变更为"排队中"
+      // 3. 状态标签和进度列更新为"排队中"样式
+      // 4. 操作按钮变更为"查看详情"
+      $('#video-table').on('click', '.btn-retry', function () {
+        var videoId = $(this).data('id');
+        console.log('重试视频：' + videoId);
+      });
+
+      // 发布按钮
+      // 点击后应实现：
+      // 1. 弹出确认对话框，提示"确认发布该视频的索引？"
+      // 2. 用户确认后，将该视频的索引发布到搜索系统
+      // 3. 视频状态从"待发布"变更为"Ready"
+      // 4. 状态标签和进度列更新为 Ready 样式
+      // 5. 操作按钮变更为"查看详情"
+      $('#video-table').on('click', '.btn-publish', function () {
+        var videoId = $(this).data('id');
+        console.log('发布视频索引：' + videoId);
+      });
+
+      // 查看详情按钮
+      // 点击后跳转到视频详情页面（待后续开发）
+      $('#video-table').on('click', '.btn-view-detail', function () {
+        var videoId = $(this).data('id');
+        window.location.href = 'cutter-detail.html?video_id=' + videoId;
+      });
+
+      // 上一页按钮
+      // 点击后应实现：
+      // 1. 当前页码减1，请求上一页数据
+      // 2. 更新表格内容和分页信息
+      $('#btn-prev-page').on('click', function () {
+        console.log('上一页');
+      });
+
+      // 下一页按钮
+      // 点击后应实现：
+      // 1. 当前页码加1，请求下一页数据
+      // 2. 更新表格内容和分页信息
+      $('#btn-next-page').on('click', function () {
+        console.log('下一页');
+      });
+    });
+  </script>
+
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>
