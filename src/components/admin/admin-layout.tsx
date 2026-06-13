@@ -9,7 +9,6 @@ import {
   Settings,
   Users,
   Stethoscope,
-  Scissors,
   Clapperboard,
 } from "lucide-react";
 
@@ -47,16 +46,6 @@ export function AdminSidebar() {
             </Link>
           );
         })}
-      </div>
-      <div className="border-t border-border mx-3 my-2" />
-      <div className="p-3 space-y-0.5">
-        <Link
-          href="/cutter/search"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground font-medium text-sm transition-colors"
-        >
-          <Scissors className="w-4 h-4" />
-          切换到剪辑端
-        </Link>
       </div>
     </aside>
   );
